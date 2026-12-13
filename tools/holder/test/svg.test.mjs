@@ -30,10 +30,28 @@ test('cut lines are red hairlines', () => {
   }
 });
 
-test('front has 5 windows + 2 camera holes', () => {
-  const front = byName(sheets(layoutHolder(HOLDER)), 'front');
+test('front has 5 windows and an opening for each bezel camera', () => {
+  const h = layoutHolder(HOLDER);
+  const front = byName(sheets(h), 'front');
   assert.equal(front.svg.match(/data-cut="window"/g).length, 5);
-  assert.equal(front.svg.match(/data-cut="camera"/g).length, 2);
+  for (const part of ['bottom', 'center']) {
+    const hole = new RegExp(`data-cut="camera" data-part="${part}"`).test(front.svg);
+    const d = front.svg.match(new RegExp(`data-cut="window" data-part="${part}" d="([^"]+)"`))[1];
+    assert.ok(hole || (d.match(/L/g) || []).length > 4, `${part} has no camera opening`);
+  }
+});
+
+test('I-4: base sheet has the riser and two cleats', () => {
+  const base = byName(sheets(layoutHolder(HOLDER)), 'base');
+  for (const name of ['base riser', 'base cleat front', 'base cleat back']) assert.ok(base.parts.some((p) => p.name === name), name);
+});
+
+test('C-1: hatch outlines are open where the cable and finger pass', () => {
+  const hatches = byName(sheets(layoutHolder(HOLDER)), 'hatches');
+  const outlines = hatches.svg.match(/<path data-cut="hatch"[^>]*d="([^"]+)"/g);
+  assert.equal(outlines.length, 5);
+  for (const o of outlines) assert.ok((o.match(/L/g) || []).length >= 11, 'each hatch outline has its U-cuts walked in');
+  assert.doesNotMatch(hatches.svg, /data-cut="port"|data-cut="power"/);
 });
 
 test('pocket notches are part of the pocket path', () => {

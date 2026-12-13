@@ -26,7 +26,10 @@ Plug the device in over USB and run:
 tools/holder/screen-size.sh
 ```
 
-It prints the lit screen size, for example `69.5 x 150.6 mm (portrait w x h)`. For a device that sits in landscape, swap the two numbers.
+It prints the lit screen size in the device's natural orientation, for example `69.5 x 150.6 mm (w x h, natural orientation)`.
+- Phones are naturally portrait: for the top and bottom phones, which sit in landscape, swap the two numbers.
+- The Tab S4 is naturally landscape and sits in landscape: use the numbers as printed.
+- Check: the screen must be smaller than the outline in both directions. The generator reports an error if a window sticks out of its device.
 
 ## What to record, per device
 
@@ -35,7 +38,7 @@ It prints the lit screen size, for example `69.5 x 150.6 mm (portrait w x h)`. F
 | `outline.w`, `outline.h` | Outer width and height of the bare device, as it sits |
 | `outline.t` | Thickness at the thickest point, **excluding** a camera bump on the back |
 | `screen.x`, `screen.y` | From the device's top-left corner to the top-left corner of the **lit** area (switch the screen on, white background) |
-| `screen.w`, `screen.h` | From `screen-size.sh` (swap for landscape) |
+| `screen.w`, `screen.h` | From `screen-size.sh` (swap only when the device sits turned 90° from its natural orientation) |
 | `camera.x`, `camera.y` | Centre of the front camera lens |
 | `buttons` | For each side button: the edge it's on, and where it starts and ends along that edge (`from`, `to`; measured from the top for left/right edges, from the left for top/bottom edges) |
 | `ports` | The charging port: its edge and the position of its centre along that edge (`at`). Leave `plug: 9` unless your angled cable's plug body sticks out further |

@@ -1,6 +1,6 @@
 // Holder geometry → laser cut files (SVG, 1:1 in mm) and the sticker contour template.
 // Convention: red 0.1 mm hairlines are cuts, blue is engraving/labels, black is the sticker contour.
-import { pocketOutline } from '../../web/js/holder/geometry.js';
+import { pocketOutline, hatchOutline } from '../../web/js/holder/geometry.js';
 
 const CUT = 'stroke="#ff0000" stroke-width="0.1" fill="none"';
 const STICKER = 'stroke="#000000" stroke-width="0.1" fill="none"';
@@ -25,17 +25,20 @@ function roundRect(x, y, w, h, r) {
 const circle = (c, style, attrs = '') => `<circle ${attrs} cx="${n(c.x)}" cy="${n(c.y)}" r="${n(c.r)}" ${style}/>`;
 const label = (x, y, text, size = 6) => `<text x="${n(x)}" y="${n(y)}" font-size="${size}" ${LABEL}>${text}</text>`;
 
+const polyPath = (pts, dx = 0, dy = 0) => `M${pts.map(([px, py]) => `${n(px + dx)} ${n(py + dy)}`).join(' L')} Z`;
+
 /** One closed outline: the pocket with its notches, as an SVG path. */
 export function pocketPath(pocket, notches) {
-  return `M${pocketOutline(pocket, notches).map(([px, py]) => `${n(px)} ${n(py)}`).join(' L')} Z`;
+  return polyPath(pocketOutline(pocket, notches));
 }
 
 function frontBody(h, style) {
   const PARTS = Object.keys(h.parts);
   const out = [`<path data-cut="outline" d="${roundRect(0, 0, h.panel.w, h.panel.h, 10)}" ${style}/>`];
   for (const part of PARTS) {
-    const wdw = h.parts[part].window;
-    out.push(`<path data-cut="window" data-part="${part}" d="${roundRect(wdw.x, wdw.y, wdw.w, wdw.h, 3)}" ${style}/>`);
+    const { window: wdw, windowNotches } = h.parts[part];
+    const d = windowNotches.length ? polyPath(pocketOutline(wdw, windowNotches)) : roundRect(wdw.x, wdw.y, wdw.w, wdw.h, 3);
+    out.push(`<path data-cut="window" data-part="${part}" d="${d}" ${style}/>`);
     const hole = h.parts[part].cameraHole;
     if (hole) out.push(circle(hole, style, `data-cut="camera" data-part="${part}"`));
   }
@@ -80,10 +83,9 @@ function hatches(h) {
   for (const it of placed) {
     const ox = it.at.x - it.hatch.rect.x, oy = it.at.y - it.hatch.rect.y;
     const t = (c) => ({ ...c, x: c.x + ox, y: c.y + oy });
-    body.push(`<path data-cut="hatch" data-part="${it.part}" d="${roundRect(it.at.x, it.at.y, it.w, it.h, 4)}" ${CUT}/>`);
+    const cuts = [...it.hatch.portSlots, ...(it.hatch.powerCut ? [it.hatch.powerCut] : [])];
+    body.push(`<path data-cut="hatch" data-part="${it.part}" d="${polyPath(hatchOutline(it.hatch.rect, cuts), ox, oy)}" ${CUT}/>`);
     for (const v of it.hatch.vents) body.push(circle(t(v), CUT, 'data-cut="vent"'));
-    for (const s of it.hatch.portSlots) body.push(`<path data-cut="port" d="${roundRect(s.x + ox, s.y + oy, s.w, s.h, 4)}" ${CUT}/>`);
-    if (it.hatch.powerHole) body.push(circle(t(it.hatch.powerHole), CUT, 'data-cut="power"'));
     body.push(label(it.at.x + 6, it.at.y + 10, it.part));
   }
   return { body: [...body, ...draftLabel(h, SPACING, hh - 1)], w, h: hh + (h.draft ? 8 : 0), parts: placed.map((p) => ({ name: `hatch ${p.part}`, w: p.w, h: p.h })) };
@@ -107,6 +109,9 @@ function baseParts(h) {
     { name: 'base side R', w: d - 2 * t, h: wallH, holes: [] },
     { name: 'base lid front', w, h: slot.z, holes: [] },
     { name: 'base lid back', w, h: lidBack, holes: [{ r: { x: w / 2 - 60, y: Math.max(t, (lidBack - 40) / 2), w: 120, h: Math.min(40, lidBack - 2 * t) } }] },
+    { name: 'base riser', w: h.base.riser.w, h: h.base.riser.h, holes: [] },
+    { name: 'base cleat front', w: h.base.cleat.w, h: h.base.cleat.h, holes: [] },
+    { name: 'base cleat back', w: h.base.cleat.w, h: h.base.cleat.h, holes: [] },
   ];
   const { placed, w: sw, h: sh } = arrange(items, 'column');
   const body = [];

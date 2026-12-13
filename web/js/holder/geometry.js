@@ -5,16 +5,20 @@
 export const PARTS = ['top', 'left', 'center', 'right', 'bottom'];
 const BUTTON_RELIEF = 4; // depth of a side-button notch
 const PORT_NOTCH_W = 14; // width of a plug notch along the edge
-const MIN_WEB = 3; // thinnest wood allowed between two pockets
-const HATCH_MARGIN = 6; // hatch overlaps the pocket by this much on every side
+const MIN_WEB = 3; // thinnest wood allowed anywhere (between pockets, around holes)
+const LENS_MARGIN = 2; // a lens closer than this to its window edge is partly behind wood
+const HATCH_MARGIN = 6; // hatch overlaps the pocket by this much where nothing is in the way
+const HATCH_MIN_RIM = 2; // ...and never less than this
 const VENT = { r: 5, pitch: 22, inset: 12 };
-const PORT_SLOT = { across: 18, along: 32 };
-const POWER_HOLE_R = 7;
+const PORT_CUT = { along: 18, inside: 4 }; // U-slot over the plug: 18 wide, from 4 mm inside the device edge to the hatch edge
+const POWER_CUT = { along: 14, inside: 4 }; // U-notch at the power button
 
 const rect = (x, y, w, h) => ({ x, y, w, h });
 const EPS = 0.01;
 const grow = (r, d) => rect(r.x - d, r.y - d, r.w + 2 * d, r.h + 2 * d);
 const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+const contains = (outer, r) => r.x >= outer.x - EPS && r.y >= outer.y - EPS && r.x + r.w <= outer.x + outer.w + EPS && r.y + r.h <= outer.y + outer.h + EPS;
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** Point on a device edge, `at` mm along it (from the top for left/right, from the left for top/bottom). */
 function edgePoint(dev, edge, at) {
@@ -39,16 +43,21 @@ function notch(pocket, dev, edge, a, b, depth) {
   }
 }
 
-/** Slot in the hatch behind a port: centred on the port, reaching inside the device outline. */
-function portSlot(dev, edge, at) {
+/**
+ * A cut open to the hatch's edge: `along` wide, centred `at` along the device edge, from `inside` mm
+ * inside the device edge out past the hatch edge (so the cable or finger passes with the hatch closed,
+ * and the hatch lifts off over a plugged-in cable).
+ */
+function edgeCut(dev, hatch, edge, at, { along, inside: inMM }) {
   const p = edgePoint(dev, edge, at);
-  const { across, along } = PORT_SLOT;
-  if (edge === 'left' || edge === 'right') {
-    const cx = edge === 'left' ? p.x + across / 2 - 3 : p.x - across / 2 + 3;
-    return rect(cx - across / 2, p.y - along / 2, across, along);
+  const past = 1;
+  switch (edge) {
+    case 'right': return rect(p.x - inMM, p.y - along / 2, hatch.x + hatch.w + past - (p.x - inMM), along);
+    case 'left': return rect(hatch.x - past, p.y - along / 2, p.x + inMM - (hatch.x - past), along);
+    case 'top': return rect(p.x - along / 2, hatch.y - past, along, p.y + inMM - (hatch.y - past));
+    case 'bottom': return rect(p.x - along / 2, p.y - inMM, along, hatch.y + hatch.h + past - (p.y - inMM));
+    default: throw new Error(`unknown edge ${edge}`);
   }
-  const cy = edge === 'top' ? p.y + across / 2 - 3 : p.y - across / 2 + 3;
-  return rect(p.x - along / 2, cy - across / 2, along, across);
 }
 
 function rectGap(a, b) {
@@ -56,6 +65,8 @@ function rectGap(a, b) {
   const dy = Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h));
   return Math.hypot(dx, dy);
 }
+const circleBox = (c) => rect(c.x - c.r, c.y - c.r, 2 * c.r, 2 * c.r);
+const pointGap = (p, r) => Math.hypot(Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), Math.max(r.y - p.y, 0, p.y - (r.y + r.h)));
 
 /** Places the devices in the face layout (spec §5.1) and returns their outlines in panel coords. */
 function place(params) {
@@ -77,13 +88,31 @@ function place(params) {
 }
 
 /**
+ * The camera opening in the front plate. A lens inside its window needs nothing. A lens in a bezel
+ * gets a round hole, unless that would leave less than MIN_WEB of wood to the window: then the window
+ * is extended with a notch around the lens instead (no fragile sliver).
+ */
+function cameraOpening(camera, window, r) {
+  const gap = pointGap(camera, window) - r;
+  if (gap >= MIN_WEB) return { hole: { ...camera, r }, notches: [] };
+  let n;
+  if (camera.x < window.x) n = rect(camera.x - r, camera.y - r, window.x - (camera.x - r), 2 * r);
+  else if (camera.x > window.x + window.w) n = rect(window.x + window.w, camera.y - r, camera.x + r - (window.x + window.w), 2 * r);
+  else if (camera.y < window.y) n = rect(camera.x - r, camera.y - r, 2 * r, window.y - (camera.y - r));
+  else n = rect(camera.x - r, window.y + window.h, 2 * r, camera.y + r - (window.y + window.h));
+  return { hole: null, notches: [n] };
+}
+
+/**
  * @returns {{panel:{w:number,h:number}, parts:Object, base:Object, problems:Array, draft:boolean}}
  */
 export function layoutHolder(params) {
   const problems = [];
+  const err = (part, msg) => problems.push({ level: 'error', part, msg });
   const devices = place(params);
   const parts = {};
 
+  // front: windows, camera openings, pockets and notches
   for (const part of PARTS) {
     const p = params.parts[part];
     const dev = devices[part];
@@ -91,51 +120,23 @@ export function layoutHolder(params) {
     const pocket = grow(dev, params.clearance);
     const camera = { x: dev.x + p.camera.x, y: dev.y + p.camera.y };
 
-    let cameraHole = null;
-    if (!inside(camera, window)) {
-      if (params.cameraHoles.includes(part)) cameraHole = { ...camera, r: params.cameraHoleD / 2 };
-      else problems.push({ level: 'error', part, msg: `${p.device}: front camera is outside the window and has no hole` });
+    if (!contains(dev, window)) err(part, `${p.device}: the screen window reaches outside the device outline (check screen x/y/w/h; landscape devices swap w and h)`);
+    if (!inside(camera, dev)) err(part, `${p.device}: the front camera is outside the device outline`);
+
+    let cameraHole = null, windowNotches = [];
+    if (inside(camera, window)) {
+      if (pointGap(camera, grow(window, -LENS_MARGIN)) > 0) err(part, `${p.device}: the lens is within ${LENS_MARGIN} mm of its window edge and would be partly covered`);
+    } else if (params.cameraHoles.includes(part)) {
+      ({ hole: cameraHole, notches: windowNotches } = cameraOpening(camera, window, params.cameraHoleD / 2));
+    } else {
+      err(part, `${p.device}: front camera is outside the window and has no hole (add it to cameraHoles)`);
     }
 
     const notches = [
       ...p.buttons.map((b) => notch(pocket, dev, b.edge, b.from, b.to, BUTTON_RELIEF)),
       ...p.ports.map((q) => notch(pocket, dev, q.edge, q.at - PORT_NOTCH_W / 2, q.at + PORT_NOTCH_W / 2, q.plug)),
     ];
-
-    const vents = [];
-    const pbEdge = p.powerButton ? edgePoint(dev, p.powerButton.edge, p.powerButton.at) : null;
-    const area = grow(dev, -VENT.inset);
-    const cols = Math.max(1, Math.floor(area.w / VENT.pitch) + 1);
-    const rows = Math.max(1, Math.floor(area.h / VENT.pitch) + 1);
-    const ox = area.x + (area.w - (cols - 1) * VENT.pitch) / 2;
-    const oy = area.y + (area.h - (rows - 1) * VENT.pitch) / 2;
-    const portSlots = p.ports.map((q) => portSlot(dev, q.edge, q.at));
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        const v = { x: ox + i * VENT.pitch, y: oy + j * VENT.pitch, r: VENT.r };
-        if (portSlots.some((s) => rectGap(s, rect(v.x - v.r, v.y - v.r, 2 * v.r, 2 * v.r)) < 3)) continue;
-        if (pbEdge && Math.hypot(v.x - pbEdge.x, v.y - pbEdge.y) < v.r + POWER_HOLE_R + 5) continue;
-        vents.push(v);
-      }
-    }
-    const pb = p.powerButton;
-    // centred 2 mm inside the device edge, over the button's relief, so it stays clear of the hatch edge
-    const inward = { top: [0, 2], bottom: [0, -2], left: [2, 0], right: [-2, 0] };
-    const powerHole = pb ? (() => {
-      const e = edgePoint(dev, pb.edge, pb.at);
-      const [dx, dy] = inward[pb.edge];
-      return { x: e.x + dx, y: e.y + dy, r: POWER_HOLE_R };
-    })() : null;
-
-    parts[part] = {
-      device: dev,
-      window,
-      pocket,
-      notches,
-      camera,
-      cameraHole,
-      hatch: { rect: grow(pocket, HATCH_MARGIN), vents, portSlots, powerHole },
-    };
+    parts[part] = { device: dev, window, windowNotches, pocket, notches, camera, cameraHole };
     if (!p.measured) problems.push({ level: 'warn', part, msg: `${p.device}: unmeasured, using published sizes` });
   }
 
@@ -143,38 +144,86 @@ export function layoutHolder(params) {
   for (let i = 0; i < PARTS.length; i++) {
     for (let j = i + 1; j < PARTS.length; j++) {
       const a = PARTS[i], b = PARTS[j];
-      const shapesA = [parts[a].pocket, ...parts[a].notches];
-      const shapesB = [parts[b].pocket, ...parts[b].notches];
       let web = Infinity;
-      for (const ra of shapesA) for (const rb of shapesB) web = Math.min(web, rectGap(ra, rb));
+      for (const ra of [parts[a].pocket, ...parts[a].notches]) {
+        for (const rb of [parts[b].pocket, ...parts[b].notches]) web = Math.min(web, rectGap(ra, rb));
+      }
       if (web < MIN_WEB) {
         const msg = `only ${web.toFixed(1)} mm web between the ${a} and ${b} pockets (minimum ${MIN_WEB})`;
-        problems.push({ level: 'error', part: a, msg }, { level: 'error', part: b, msg });
+        err(a, msg);
+        err(b, msg);
       }
     }
   }
 
+  // hatches: pocket + margin, pulled back on any side where it would cover another part's pocket or notch
+  for (const part of PARTS) {
+    const p = params.parts[part], q = parts[part], k = q.pocket;
+    let [l, t, r, b] = [k.x - HATCH_MARGIN, k.y - HATCH_MARGIN, k.x + k.w + HATCH_MARGIN, k.y + k.h + HATCH_MARGIN];
+    for (const other of PARTS) {
+      if (other === part) continue;
+      for (const s of [parts[other].pocket, ...parts[other].notches]) {
+        if (!overlaps(rect(l - 1, t - 1, r - l + 2, b - t + 2), s)) continue;
+        if (s.x >= k.x + k.w) r = Math.min(r, s.x - 1);
+        else if (s.x + s.w <= k.x) l = Math.max(l, s.x + s.w + 1);
+        else if (s.y >= k.y + k.h) b = Math.min(b, s.y - 1);
+        else t = Math.max(t, s.y + s.h + 1);
+      }
+    }
+    const hatch = rect(l, t, r - l, b - t);
+    const rim = Math.min(k.x - l, k.y - t, r - k.x - k.w, b - k.y - k.h);
+    if (rim < HATCH_MIN_RIM) err(part, `the hatch rim is only ${rim.toFixed(1)} mm on one side (minimum ${HATCH_MIN_RIM})`);
+
+    const portSlots = p.ports.map((pt) => edgeCut(q.device, hatch, pt.edge, pt.at, PORT_CUT));
+    const pb = p.powerButton;
+    const powerCut = pb ? edgeCut(q.device, hatch, pb.edge, pb.at, POWER_CUT) : null;
+    const cuts = [...portSlots, ...(powerCut ? [powerCut] : [])];
+
+    const vents = [];
+    const area = grow(q.device, -VENT.inset);
+    const cols = Math.max(1, Math.floor(area.w / VENT.pitch) + 1);
+    const rows = Math.max(1, Math.floor(area.h / VENT.pitch) + 1);
+    const ox = area.x + (area.w - (cols - 1) * VENT.pitch) / 2;
+    const oy = area.y + (area.h - (rows - 1) * VENT.pitch) / 2;
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        const v = { x: ox + i * VENT.pitch, y: oy + j * VENT.pitch, r: VENT.r };
+        if (cuts.some((c) => rectGap(c, circleBox(v)) < MIN_WEB)) continue;
+        vents.push(v);
+      }
+    }
+    q.hatch = { rect: hatch, vents, portSlots, powerCut };
+  }
+
+  const s = params.sheets;
+  const insert = params.base.insert;
   const maxX = Math.max(...PARTS.map((p) => devices[p].x + devices[p].w));
   const maxY = Math.max(...PARTS.map((p) => devices[p].y + devices[p].h));
-  const panel = { w: maxX + params.border, h: maxY + params.border };
+  // the bottom border grows by the part that sits inside the base, so `border` stays visible
+  const panel = { w: maxX + params.border, h: maxY + params.border + insert };
 
   // notches must stay inside the panel
   for (const part of PARTS) {
     for (const n of parts[part].notches) {
-      if (n.x < MIN_WEB || n.y < MIN_WEB || n.x + n.w > panel.w - MIN_WEB || n.y + n.h > panel.h - MIN_WEB) {
-        problems.push({ level: 'error', part, msg: 'a notch reaches the panel edge' });
-      }
+      if (n.x < MIN_WEB || n.y < MIN_WEB || n.x + n.w > panel.w - MIN_WEB || n.y + n.h > panel.h - MIN_WEB) err(part, 'a notch reaches the panel edge');
     }
   }
 
-  const s = params.sheets;
+  // base box: the panel drops between the side walls through the lid slot and stands on a riser;
+  // two cleats under the lid hold it front and back over the whole insert depth
+  const t = s.base;
+  const bw = panel.w + 2 * t + 1;
   const base = {
-    w: panel.w,
+    w: bw,
     d: params.base.d,
     h: params.base.h,
-    sheet: s.base,
-    slot: { w: s.front + s.pocket + s.hatch + 0.4, depth: params.base.insert, z: params.base.front },
+    sheet: t,
+    slot: { w: s.front + s.pocket + 0.4, depth: insert, z: params.base.front },
+    riser: { w: bw - 2 * t, h: params.base.h - t - insert },
+    cleat: { w: bw - 2 * t, h: insert - t },
   };
+  if (base.riser.h < 10) err('base', `the riser is only ${base.riser.h.toFixed(1)} mm: make the base taller or the insert shallower`);
+  if (base.cleat.h < 6) err('base', `the cleats are only ${base.cleat.h.toFixed(1)} mm: make the insert deeper`);
 
   return { panel, parts, base, problems, draft: PARTS.some((p) => !params.parts[p].measured) };
 }
@@ -255,3 +304,27 @@ export function pocketOutline(pocket, notches) {
   return pts;
 }
 
+
+/**
+ * The hatch outline with its U-cuts (port slots, power notch) walked inward from the edges they
+ * open, clockwise, as [x, y] points. Each cut crosses exactly one hatch edge.
+ */
+export function hatchOutline(r, cuts) {
+  const { x, y, w, h } = r;
+  const by = { top: [], right: [], bottom: [], left: [] };
+  for (const c of cuts) {
+    if (c.x + c.w > x + w) by.right.push([Math.max(y, c.y), Math.min(y + h, c.y + c.h), x + w - c.x]);
+    else if (c.x < x) by.left.push([Math.max(y, c.y), Math.min(y + h, c.y + c.h), c.x + c.w - x]);
+    else if (c.y < y) by.top.push([Math.max(x, c.x), Math.min(x + w, c.x + c.w), c.y + c.h - y]);
+    else by.bottom.push([Math.max(x, c.x), Math.min(x + w, c.x + c.w), y + h - c.y]);
+  }
+  const pts = [[x, y]];
+  for (const [a, b, d] of spans(by.top)) pts.push([a, y], [a, y + d], [b, y + d], [b, y]);
+  pts.push([x + w, y]);
+  for (const [a, b, d] of spans(by.right)) pts.push([x + w, a], [x + w - d, a], [x + w - d, b], [x + w, b]);
+  pts.push([x + w, y + h]);
+  for (const [a, b, d] of spans(by.bottom).reverse()) pts.push([b, y + h], [b, y + h - d], [a, y + h - d], [a, y + h]);
+  pts.push([x, y + h]);
+  for (const [a, b, d] of spans(by.left).reverse()) pts.push([x, b], [x + d, b], [x + d, a], [x, a]);
+  return pts;
+}

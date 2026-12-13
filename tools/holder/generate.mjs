@@ -1,24 +1,42 @@
 #!/usr/bin/env node
 // Writes the holder's laser cut files and sticker template from web/js/holder/params.js.
 //   node tools/holder/generate.mjs [--out holder-out]
-import { mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+// Nothing is written while the geometry has errors, so an unbuildable file can never be ordered.
+import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { HOLDER } from '../../web/js/holder/params.js';
 import { layoutHolder } from '../../web/js/holder/geometry.js';
 import { sheets, oversize } from './svg.mjs';
 
-const i = process.argv.indexOf('--out');
-const out = i > 0 ? process.argv[i + 1] : 'holder-out';
-mkdirSync(out, { recursive: true });
-for (const f of readdirSync(out)) if (f.endsWith('.svg')) rmSync(join(out, f));
+const SHEETS = ['front', 'pocket', 'hatches', 'base', 'sticker'];
 
-const holder = layoutHolder(HOLDER);
-const list = sheets(holder);
-for (const s of list) writeFileSync(join(out, `${s.name}.svg`), s.svg);
+/** @returns {{holder:Object, problems:Array, written:string[]}} */
+export function writeSheets(params, out) {
+  const holder = layoutHolder(params);
+  const list = sheets(holder);
+  const problems = [...holder.problems, ...oversize(list, params.service.maxPart)];
+  mkdirSync(out, { recursive: true });
+  // remove only our own previous files (final and draft names), never anything else in the folder
+  for (const name of SHEETS) {
+    for (const f of [`${name}.svg`, `${name}-DRAFT.svg`]) if (existsSync(join(out, f))) rmSync(join(out, f));
+  }
+  if (problems.some((p) => p.level === 'error')) return { holder, problems, written: [] };
+  const written = list.map((s) => {
+    writeFileSync(join(out, `${s.name}.svg`), s.svg);
+    return `${s.name}.svg`;
+  });
+  return { holder, problems, written };
+}
 
-const problems = [...holder.problems, ...oversize(list, HOLDER.service.maxPart)];
-console.log(`panel ${holder.panel.w.toFixed(1)} × ${holder.panel.h.toFixed(1)} mm · base ${holder.base.w.toFixed(1)} × ${holder.base.d} × ${holder.base.h} mm`);
-console.log(`wrote ${list.map((s) => `${s.name}.svg`).join(', ')} to ${out}/`);
-for (const p of problems) console.log(`${p.level === 'error' ? 'ERROR' : 'warn '} ${p.part}: ${p.msg}`);
-if (holder.draft) console.log('DRAFT: measure every device (docs/holder/measuring.md) before ordering.');
-process.exit(problems.some((p) => p.level === 'error') ? 1 : 0);
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const i = process.argv.indexOf('--out');
+  const out = i > 0 && process.argv[i + 1] ? process.argv[i + 1] : 'holder-out';
+  const { holder, problems, written } = writeSheets(HOLDER, out);
+  console.log(`panel ${holder.panel.w.toFixed(1)} × ${holder.panel.h.toFixed(1)} mm · base ${holder.base.w.toFixed(1)} × ${holder.base.d} × ${holder.base.h} mm`);
+  for (const p of problems) console.log(`${p.level === 'error' ? 'ERROR' : 'warn '} ${p.part}: ${p.msg}`);
+  if (written.length) console.log(`wrote ${written.join(', ')} to ${out}/`);
+  else console.log('nothing written: fix the errors above first.');
+  if (holder.draft) console.log('DRAFT: measure every device (docs/holder/measuring.md) before ordering.');
+  process.exit(written.length ? 0 : 1);
+}

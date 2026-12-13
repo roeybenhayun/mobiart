@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Prints a connected device's lit screen size in millimetres (natural portrait orientation),
-# from its pixel size and physical dpi. Use it for `screen.w/h` in web/js/holder/params.js;
-# swap w and h for devices that sit in landscape.
+# Prints a connected device's lit screen size in millimetres, in the device's NATURAL orientation
+# (phones: portrait; the Tab S4: landscape), from its pixel size and physical dpi. Use it for
+# `screen.w/h` in web/js/holder/params.js: if the device sits in the holder turned 90° from its
+# natural orientation, swap the two. The screen must come out smaller than the outline both ways.
 #   tools/holder/screen-size.sh [serial]
 set -euo pipefail
 ADB="${ADB:-adb}"
@@ -16,4 +17,4 @@ ydpi=$(a "$serial" shell dumpsys display | grep -m1 -o 'yDpi=[0-9.]*' | cut -d= 
 [[ -n $size && -n $dpi && -n $ydpi ]] || { echo "could not read size/dpi from the device" >&2; exit 1; }
 w=${size%x*}; h=${size#*x}
 awk -v m="$model" -v w="$w" -v h="$h" -v x="$dpi" -v y="$ydpi" \
-  'BEGIN { printf "%s: %d x %d px, %.0f dpi -> %.1f x %.1f mm (portrait w x h)\n", m, w, h, x, w / x * 25.4, h / y * 25.4 }'
+  'BEGIN { printf "%s: %d x %d px, %.0f dpi -> %.1f x %.1f mm (w x h, natural orientation)\n", m, w, h, x, w / x * 25.4, h / y * 25.4 }'

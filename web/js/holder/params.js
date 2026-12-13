@@ -12,10 +12,10 @@ export const HOLDER = {
   border: 35, // panel edge to the nearest device
   radius: 10, // panel corner radius
   clearance: 0.8, // pocket = device + clearance on every side
-  cameraHoleD: 6, // round hole for a lens that sits in a bezel
+  cameraHoleD: 10, // opening for a lens that sits in a bezel; 10 mm keeps most of the camera's field of view
   cameraHoles: ['bottom', 'center'], // parts whose lens is in the bezel (S9+, Tab S4)
   sheets: { front: 6, pocket: 12, hatch: 6, base: 6 }, // ACTUAL thicknesses once the plywood arrives
-  base: { d: 180, h: 50, front: 70, insert: 10 }, // depth, height, base in front of the panel, slot depth
+  base: { d: 180, h: 50, front: 70, insert: 20 }, // depth, height, base in front of the panel, how deep the panel sits in the base
   service: { maxPart: null }, // e.g. { w: 600, h: 400 } from the laser service
 
   parts: {

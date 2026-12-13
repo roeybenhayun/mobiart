@@ -1,7 +1,7 @@
 // 3D preview of the holder, built from the same geometry as the cut files (geometry.js + params.js).
 // Expects THREE and THREE.OrbitControls as globals (r128 UMD builds, loaded by holder.html).
 import { HOLDER } from './params.js';
-import { layoutHolder, pocketOutline, PARTS } from './geometry.js';
+import { layoutHolder, pocketOutline, hatchOutline, PARTS } from './geometry.js';
 
 const THREE = window.THREE;
 const holder = layoutHolder(HOLDER);
@@ -12,7 +12,7 @@ const S = HOLDER.sheets;
 const mm = (v) => `${Math.round(v)}`;
 const overallH = panel.h + base.h - base.slot.depth;
 document.getElementById('spec').replaceChildren(...[
-  ['Panel', `${mm(panel.w)} × ${mm(panel.h)} mm, ${S.front + S.pocket + S.hatch} mm thick`],
+  ['Panel', `${mm(panel.w)} × ${mm(panel.h)} mm (${base.slot.depth} mm inside the base), ${S.front + S.pocket + S.hatch} mm thick`],
   ['Layers', `${S.front} mm front · ${S.pocket} mm pockets · ${S.hatch} mm hatches`],
   ['Base box', `${mm(base.w)} × ${base.d} × ${base.h} mm, holds the charger`],
   ['Overall', `${mm(panel.w)} W × ${mm(overallH)} H × ${base.d} D mm`],
@@ -138,7 +138,7 @@ function build() {
   const frontShape = rr(new THREE.Shape(), 0, 0, panel.w, panel.h, HOLDER.radius);
   for (const p of PARTS) {
     const w = parts[p].window;
-    frontShape.holes.push(rr(new THREE.Path(), w.x, w.y, w.w, w.h, 3));
+    frontShape.holes.push(parts[p].windowNotches.length ? poly(pocketOutline(w, parts[p].windowNotches)) : rr(new THREE.Path(), w.x, w.y, w.w, w.h, 3));
     if (parts[p].cameraHole) frontShape.holes.push(hole(parts[p].cameraHole));
   }
   const front = extrude(frontShape, S.front, [ply, plyEdge]);
@@ -152,10 +152,10 @@ function build() {
   const hatches = {};
   for (const p of PARTS) {
     const h = parts[p].hatch;
-    const shape = rr(new THREE.Shape(), h.rect.x, h.rect.y, h.rect.w, h.rect.h, 4);
+    const outline = hatchOutline(h.rect, [...h.portSlots, ...(h.powerCut ? [h.powerCut] : [])]);
+    const shape = new THREE.Shape();
+    outline.forEach(([x, y], i) => (i ? shape.lineTo(x, Y(y)) : shape.moveTo(x, Y(y))));
     for (const v of h.vents) shape.holes.push(hole(v));
-    for (const s of h.portSlots) shape.holes.push(rr(new THREE.Path(), s.x, s.y, s.w, s.h, 4));
-    if (h.powerHole) shape.holes.push(hole(h.powerHole));
     const mesh = extrude(shape, S.hatch, [ply, plyEdge]);
     // hinge group at the hatch's outer (left) edge so it can swing open
     const hinge = new THREE.Group();
@@ -204,7 +204,11 @@ function build() {
     box(t, base.h - 2 * t, base.d - 2 * t, -base.w / 2 + t / 2, base.h / 2, z0 + base.d / 2),
     box(t, base.h - 2 * t, base.d - 2 * t, base.w / 2 - t / 2, base.h / 2, z0 + base.d / 2),
     box(base.w, t, base.slot.z, 0, base.h - t / 2, thick + base.slot.z / 2),
-    box(base.w, t, -z0 - (base.slot.w - thick), 0, base.h - t / 2, (z0 - (base.slot.w - thick)) / 2),
+    box(base.w, t, -z0 - (base.slot.w - (S.front + S.pocket)), 0, base.h - t / 2, (z0 - (base.slot.w - (S.front + S.pocket))) / 2),
+    // the panel stands on the riser, held front and back by two cleats under the lid
+    box(base.riser.w, base.riser.h, t, 0, t + base.riser.h / 2, S.hatch + (S.front + S.pocket) / 2),
+    box(base.cleat.w, base.cleat.h, t, 0, base.h - t - base.cleat.h / 2, thick + t / 2),
+    box(base.cleat.w, base.cleat.h, t, 0, base.h - t - base.cleat.h / 2, S.hatch - 0.4 - t / 2),
   ];
   const charger = new THREE.Mesh(new THREE.BoxGeometry(110, 28, 70), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
   charger.position.set(0, t + 14, z0 + 60);
@@ -215,8 +219,11 @@ function build() {
   holderGroup.add(cables);
   const entry = new THREE.Vector3(0, base.h + 2, z0 + 40);
   for (const p of PARTS) {
-    for (const s of parts[p].hatch.portSlots) {
-      const start = new THREE.Vector3(s.x + s.w / 2 - panel.w / 2, Y(s.y + s.h / 2) + base.h - base.slot.depth, -2);
+    for (const [i, s] of parts[p].hatch.portSlots.entries()) {
+      // the cable leaves the plug, which sits in the pocket notch just past the device edge
+      const q = HOLDER.parts[p].ports[i], d = parts[p].device;
+      const at = { right: [d.x + d.w + 4, d.y + q.at], left: [d.x - 4, d.y + q.at], top: [d.x + q.at, d.y - 4], bottom: [d.x + q.at, d.y + d.h + 4] }[q.edge];
+      const start = new THREE.Vector3(at[0] - panel.w / 2, Y(at[1]) + base.h - base.slot.depth, -2);
       const curve = new THREE.CatmullRomCurve3([
         start,
         start.clone().add(new THREE.Vector3(0, 0, -16)),
