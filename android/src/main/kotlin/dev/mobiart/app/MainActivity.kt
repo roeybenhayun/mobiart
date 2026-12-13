@@ -48,6 +48,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         config = Config(this)
+        // Draw behind the camera cut-out too, so the art (and the measure scene's edge line) covers
+        // the whole lit screen. Without it Android leaves a black band where the camera sits.
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
         applyExtras()
         if (config.running && config.role != null) showArt() else showSetup()
     }
@@ -265,6 +270,9 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun hideSystemBars() {
         if (android.os.Build.VERSION.SDK_INT >= 30) {
+            // Android 11–14 otherwise shrink the content by the (hidden) status bar's height, leaving a
+            // black band at the top; Android 15+ is edge-to-edge already.
+            window.setDecorFitsSystemWindows(false)
             window.insetsController?.let {
                 it.hide(WindowInsets.Type.systemBars())
                 it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -278,7 +286,10 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun showSystemBars() {
-        if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.show(WindowInsets.Type.systemBars())
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(true)
+            window.insetsController?.show(WindowInsets.Type.systemBars())
+        }
         else window.decorView.systemUiVisibility = 0
     }
 
