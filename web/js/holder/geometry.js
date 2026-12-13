@@ -116,7 +116,13 @@ export function layoutHolder(params) {
       }
     }
     const pb = p.powerButton;
-    const powerHole = pb ? { ...edgePoint(dev, pb.edge, pb.at), r: POWER_HOLE_R } : null;
+    // centred 2 mm inside the device edge, over the button's relief, so it stays clear of the hatch edge
+    const inward = { top: [0, 2], bottom: [0, -2], left: [2, 0], right: [-2, 0] };
+    const powerHole = pb ? (() => {
+      const e = edgePoint(dev, pb.edge, pb.at);
+      const [dx, dy] = inward[pb.edge];
+      return { x: e.x + dx, y: e.y + dy, r: POWER_HOLE_R };
+    })() : null;
 
     parts[part] = {
       device: dev,
