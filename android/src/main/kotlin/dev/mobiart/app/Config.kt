@@ -1,15 +1,20 @@
 package dev.mobiart.app
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 
-/** The parts this APK can play. `bottom` is also the brain; `controller` is the remote control. */
-enum class Role(val id: String, val label: String) {
-    TOP("top", "Top · hair"),
-    LEFT("left", "Left ear"),
-    CENTER("center", "Center · eyes"),
-    RIGHT("right", "Right ear"),
-    BOTTOM("bottom", "Bottom · mouth + brain"),
-    CONTROLLER("controller", "Controller");
+/**
+ * The parts this APK can play. `bottom` is also the brain; `controller` is the remote control.
+ * [orientation] is how the device sits in the holder and must match `orientation` in
+ * web/js/holder/params.js (the left ear is mounted upside down so its buttons face outward).
+ */
+enum class Role(val id: String, val label: String, val orientation: Int) {
+    TOP("top", "Top · hair", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE),
+    LEFT("left", "Left ear", ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT),
+    CENTER("center", "Center · eyes", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE),
+    RIGHT("right", "Right ear", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT),
+    BOTTOM("bottom", "Bottom · mouth + brain", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE),
+    CONTROLLER("controller", "Controller", ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
 
     val isBrain get() = this == BOTTOM
 

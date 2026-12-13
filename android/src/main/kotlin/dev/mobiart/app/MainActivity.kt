@@ -2,6 +2,7 @@ package dev.mobiart.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
 import android.media.AudioManager
@@ -84,6 +85,7 @@ class MainActivity : Activity() {
     private fun showSetup() {
         web?.destroy(); web = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         picked = config.role
 
         val col = LinearLayout(this).apply {
@@ -170,6 +172,7 @@ class MainActivity : Activity() {
     private fun showArt() {
         val role = config.role ?: return showSetup()
         if (role.isBrain) BrainService.start(this) else BrainService.stop(this)
+        requestedOrientation = role.orientation
         if (role != Role.CONTROLLER) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
