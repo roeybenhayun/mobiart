@@ -18,6 +18,20 @@ The cut files are generated from `web/js/holder/params.js`. Today it holds publi
 
 - All positions are measured from the device's **top-left corner in that position**, in millimetres. "Edge" means top, right, bottom or left as you look at it.
 
+## The easy way: photos
+
+You don't need calipers. Send photos and the positions are read from them:
+
+1. In the controller, set the scene to **measure** (Manual → scene `measure`). Every phone turns white, with a thin black line exactly along the edge of its lit screen.
+2. Take each device **out of its case**.
+3. Lay it on a plain sheet of paper with a **ruler** next to it, touching the device's edge.
+4. Take two photos from **straight above**, filling most of the frame:
+   - **the front**, held the way it sits in the holder (table below);
+   - **each side that has buttons or the charging port**, again with the ruler alongside.
+5. Send the photos. The ruler gives the scale, so the screen offsets, camera, buttons and port can be read from them.
+
+The sections below are the manual way, with a ruler or calipers.
+
 ## Screen size without a ruler
 
 Plug the device in over USB and run:

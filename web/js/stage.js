@@ -58,7 +58,7 @@ export function createStage(canvas, part, animator, { overlay } = {}) {
       themeFor(f.theme).draw(ctx, f);
     } else if (scene) {
       scene.draw(ctx, f, kitFor(f.theme));
-      if (DIM[f.mood]) {
+      if (DIM[f.mood] && animator.look.scene !== 'measure') {
         ctx.fillStyle = `rgba(0,0,0,${DIM[f.mood]})`;
         ctx.fillRect(0, 0, w, h);
       }

@@ -41,7 +41,8 @@ object Scenes {
     const val WORLD = "world"
     const val NEWS = "news"
     const val SCREENSAVER = "screensaver"
-    val all = listOf(FACE, CASUAL, WORLD, NEWS, SCREENSAVER)
+    const val MEASURE = "measure" // white screen with an edge line, for measuring the holder
+    val all = listOf(FACE, CASUAL, WORLD, NEWS, SCREENSAVER, MEASURE)
 }
 
 object Themes {
