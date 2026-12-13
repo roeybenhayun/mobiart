@@ -1,0 +1,70 @@
+# Ordering and building the holder
+
+Design: `docs/superpowers/specs/2026-12-13-holder-design.md`. Measure first: `docs/holder/measuring.md`.
+
+## 1. Pick the service
+
+All of these take SVG files at 1:1 in millimetres:
+
+| Service | Notes |
+|---|---|
+| **Het Laser Lokaal** (first choice) | Started in Amsterdam; online price tool; orders from one piece; ships within NL |
+| Snijlab (Eindhoven) | Online upload; several plywood types; fast delivery options |
+| Eurocut | Online instant pricing; delivers to NL |
+| OpenFab | Marketplace of local makers with laser cutters |
+
+## 2. Before ordering
+
+1. **Maximum part size.** The front and pocket sheets are about 501 × 413 mm. Look up the service's maximum part size and enter it in `web/js/holder/params.js` → `service.maxPart`, for example `{ w: 600, h: 400 }`. Re-run `node tools/holder/generate.mjs`: any part that's too big is listed by name.
+2. **Real plywood thickness.** "6 mm" plywood often measures 5.7–6.3 mm. Ask the service, or measure a sample, and enter the real values in `sheets`. The base slot is sized from these numbers, so the panel fits snugly.
+3. **No DRAFT in the file names.** Every device must be measured (`measured: true`).
+4. **Optional test cut.** Order one phone's pocket and window in 3 mm card or MDF first, to check the fit before cutting everything in plywood.
+
+## 3. What to order
+
+Upload from `holder-out/`:
+
+| File | Material | Notes |
+|---|---|---|
+| `front.svg` | Birch plywood 6 mm | Red lines = cut. Blue = labels (engrave lightly or skip) |
+| `pocket.svg` | Birch plywood 12 mm, or 2 × 6 mm glued | |
+| `hatches.svg` | Birch plywood 6 mm | |
+| `base.svg` | Birch plywood 6 mm | |
+| `sticker.svg` | *(not for the laser)* | Contour file for a sticker or print shop (see §6) |
+
+## 4. Shopping list
+
+- 5 × **low-profile 90° USB-C cables** whose cable exits **backwards** (plug body ≤ 9 mm from the device edge)
+- 1 × **USB charger** with at least 5 ports, about 60 W total
+- 1 × **Bluetooth speaker** that stays on while powered (no auto-off, or auto-off can be disabled)
+- ≥ 10 × picture-frame **turn-buttons** with small screws (2 per hatch)
+- thin **EVA foam** sheet (2–3 mm) for the pads behind each device
+- wood glue, sandpaper, oil or paint
+- small adhesive cable clips
+
+## 5. Assembly
+
+1. Sand the edges. Oil or paint the front plate and base now if you want a finish.
+2. Glue the **front plate to the pocket layer**, aligned on the outline. Clamp or weigh it down overnight.
+3. Screw **two turn-buttons per pocket** onto the back of the pocket layer, so each hatch can be locked and released by hand.
+4. Build the **base box**: floor, front, back, two sides, then the two lid pieces with the panel slot between them (glue and small screws).
+5. Put the **charger** in the base. Feed its mains cable out through the round hole at the back.
+6. Plug the angled USB-C cables into the charger. Lead them up through the lid opening behind the panel, and clip them to the back of the panel.
+7. For each device:
+   1. Open its hatch.
+   2. Drop it in screen-first.
+   3. Plug in its cable through the hatch's port slot.
+   4. Put a foam pad on the hatch and close it.
+8. Stand the panel in the base slot and fix it with two screws from behind.
+9. Pair the S9+ (the brain) with the Bluetooth speaker.
+
+## 6. Decoration (optional)
+
+- **Sticker:** give `sticker.svg` to a sticker or print shop together with your design. They print it and cut it along the contour, so it fits around the windows and camera holes exactly.
+- **Engraving:** add artwork to the front plate as blue engrave lines and order it engraved with the cut.
+- **Veneer or acrylic shapes:** cut extra shapes in the same order and glue them on.
+
+## 7. Battery care
+
+- Turn on the charge limit where a device offers one: Samsung "Protect battery" (85%).
+- Every few months, open each hatch and check the device's back for swelling.

@@ -233,6 +233,14 @@ web/           everything drawn on screens (runs on the phones' WebViews and the
   - The render loop survives a failing frame.
   - The app rebuilds the WebView if Android kills its renderer.
   - Stress-tested on the Redmi: 40/40 rapid look switches followed while gaze traffic flowed, and it recovered after a Wi-Fi drop.
+- 🔧 **Phase 2 · holder** (`web/js/holder/`, `tools/holder/`):
+  - **Design:** `docs/superpowers/specs/2026-12-13-holder-design.md`.
+  - **Parameters** (`web/js/holder/params.js`): one file of device measurements, currently published sizes, so every output is marked DRAFT.
+  - **Generated from it:**
+    - laser cut files and a sticker template: `node tools/holder/generate.mjs`;
+    - the 3D preview: `/holder.html`;
+    - the software wall layout and camera mounts.
+  - **Next:** measure the devices (`docs/holder/measuring.md`), then order (`docs/holder/ordering.md`).
 - ⏭ **Next:** cameras, using CameraX + an on-device person detector to send `detections`. Also a Setup/phones section in the controller (identify, reassign).
 - ⚠️ **Not yet measured on real phones:** frame rate of each theme, especially Realistic and the Neon hair. Realistic needs WebView 68+.
 
