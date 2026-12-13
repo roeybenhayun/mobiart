@@ -12,6 +12,7 @@ const PORT_SLOT = { across: 18, along: 32 };
 const POWER_HOLE_R = 7;
 
 const rect = (x, y, w, h) => ({ x, y, w, h });
+const EPS = 0.01;
 const grow = (r, d) => rect(r.x - d, r.y - d, r.w + 2 * d, r.h + 2 * d);
 const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
@@ -102,6 +103,7 @@ export function layoutHolder(params) {
     ];
 
     const vents = [];
+    const pbEdge = p.powerButton ? edgePoint(dev, p.powerButton.edge, p.powerButton.at) : null;
     const area = grow(dev, -VENT.inset);
     const cols = Math.max(1, Math.floor(area.w / VENT.pitch) + 1);
     const rows = Math.max(1, Math.floor(area.h / VENT.pitch) + 1);
@@ -112,6 +114,7 @@ export function layoutHolder(params) {
       for (let j = 0; j < rows; j++) {
         const v = { x: ox + i * VENT.pitch, y: oy + j * VENT.pitch, r: VENT.r };
         if (portSlots.some((s) => rectGap(s, rect(v.x - v.r, v.y - v.r, 2 * v.r, 2 * v.r)) < 3)) continue;
+        if (pbEdge && Math.hypot(v.x - pbEdge.x, v.y - pbEdge.y) < v.r + POWER_HOLE_R + 5) continue;
         vents.push(v);
       }
     }
@@ -213,3 +216,42 @@ export function mountsFromHolder(holder) {
     return [p, [r2((cam.x - cx) / unit), 0]];
   }));
 }
+
+/** Which edge of `pocket` a notch rect sits on. */
+function edgeOf(r, pocket) {
+  if (r.y + r.h <= pocket.y + EPS) return 'top';
+  if (r.y >= pocket.y + pocket.h - EPS) return 'bottom';
+  if (r.x + r.w <= pocket.x + EPS) return 'left';
+  return 'right';
+}
+
+/** Sorted, merged spans [a, b, depth] along one edge. */
+function spans(list) {
+  const out = [];
+  for (const s of [...list].sort((p, q) => p[0] - q[0])) {
+    const last = out[out.length - 1];
+    if (last && s[0] <= last[1]) { last[1] = Math.max(last[1], s[1]); last[2] = Math.max(last[2], s[2]); } else out.push([...s]);
+  }
+  return out;
+}
+
+/** The pocket rectangle with every notch walked into its edge, clockwise, as [x, y] points. */
+export function pocketOutline(pocket, notches) {
+  const { x, y, w, h } = pocket;
+  const by = { top: [], right: [], bottom: [], left: [] };
+  for (const r of notches) {
+    const e = edgeOf(r, pocket);
+    if (e === 'top' || e === 'bottom') by[e].push([Math.max(x, r.x), Math.min(x + w, r.x + r.w), r.h]);
+    else by[e].push([Math.max(y, r.y), Math.min(y + h, r.y + r.h), r.w]);
+  }
+  const pts = [[x, y]];
+  for (const [a, b, d] of spans(by.top)) pts.push([a, y], [a, y - d], [b, y - d], [b, y]);
+  pts.push([x + w, y]);
+  for (const [a, b, d] of spans(by.right)) pts.push([x + w, a], [x + w + d, a], [x + w + d, b], [x + w, b]);
+  pts.push([x + w, y + h]);
+  for (const [a, b, d] of spans(by.bottom).reverse()) pts.push([b, y + h], [b, y + h + d], [a, y + h + d], [a, y + h]);
+  pts.push([x, y + h]);
+  for (const [a, b, d] of spans(by.left).reverse()) pts.push([x, b], [x - d, b], [x - d, a], [x, a]);
+  return pts;
+}
+

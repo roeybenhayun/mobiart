@@ -1,11 +1,11 @@
 // Holder geometry → laser cut files (SVG, 1:1 in mm) and the sticker contour template.
 // Convention: red 0.1 mm hairlines are cuts, blue is engraving/labels, black is the sticker contour.
+import { pocketOutline } from '../../web/js/holder/geometry.js';
 
 const CUT = 'stroke="#ff0000" stroke-width="0.1" fill="none"';
 const STICKER = 'stroke="#000000" stroke-width="0.1" fill="none"';
 const LABEL = 'fill="#0000ff" font-family="sans-serif"';
 const SPACING = 5;
-const EPS = 0.01;
 
 const n = (v) => String(Math.round(v * 100) / 100);
 const svgDoc = (w, h, body) =>
@@ -25,42 +25,9 @@ function roundRect(x, y, w, h, r) {
 const circle = (c, style, attrs = '') => `<circle ${attrs} cx="${n(c.x)}" cy="${n(c.y)}" r="${n(c.r)}" ${style}/>`;
 const label = (x, y, text, size = 6) => `<text x="${n(x)}" y="${n(y)}" font-size="${size}" ${LABEL}>${text}</text>`;
 
-/** Which edge of `pocket` a notch rect sits on. */
-function edgeOf(r, pocket) {
-  if (r.y + r.h <= pocket.y + EPS) return 'top';
-  if (r.y >= pocket.y + pocket.h - EPS) return 'bottom';
-  if (r.x + r.w <= pocket.x + EPS) return 'left';
-  return 'right';
-}
-
-/** Sorted, merged spans [a, b, depth] along one edge. */
-function spans(list) {
-  const out = [];
-  for (const s of [...list].sort((p, q) => p[0] - q[0])) {
-    const last = out[out.length - 1];
-    if (last && s[0] <= last[1]) { last[1] = Math.max(last[1], s[1]); last[2] = Math.max(last[2], s[2]); } else out.push([...s]);
-  }
-  return out;
-}
-
-/** One closed outline: the pocket rectangle with every notch walked into its edge, clockwise. */
+/** One closed outline: the pocket with its notches, as an SVG path. */
 export function pocketPath(pocket, notches) {
-  const { x, y, w, h } = pocket;
-  const by = { top: [], right: [], bottom: [], left: [] };
-  for (const r of notches) {
-    const e = edgeOf(r, pocket);
-    if (e === 'top' || e === 'bottom') by[e].push([Math.max(x, r.x), Math.min(x + w, r.x + r.w), r.h]);
-    else by[e].push([Math.max(y, r.y), Math.min(y + h, r.y + r.h), r.w]);
-  }
-  const pts = [[x, y]];
-  for (const [a, b, d] of spans(by.top)) pts.push([a, y], [a, y - d], [b, y - d], [b, y]);
-  pts.push([x + w, y]);
-  for (const [a, b, d] of spans(by.right)) pts.push([x + w, a], [x + w + d, a], [x + w + d, b], [x + w, b]);
-  pts.push([x + w, y + h]);
-  for (const [a, b, d] of spans(by.bottom).reverse()) pts.push([b, y + h], [b, y + h + d], [a, y + h + d], [a, y + h]);
-  pts.push([x, y + h]);
-  for (const [a, b, d] of spans(by.left).reverse()) pts.push([x, b], [x - d, b], [x - d, a], [x, a]);
-  return `M${pts.map(([px, py]) => `${n(px)} ${n(py)}`).join(' L')} Z`;
+  return `M${pocketOutline(pocket, notches).map(([px, py]) => `${n(px)} ${n(py)}`).join(' L')} Z`;
 }
 
 function frontBody(h, style) {
