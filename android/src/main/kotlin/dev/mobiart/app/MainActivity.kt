@@ -104,7 +104,7 @@ class MainActivity : Activity() {
         brainBox.addView(text("2 · This phone is the brain", 16f, bold = true).pad(top = 20))
         brainBox.addView(text("Other phones find it automatically. If they can't, type this address on them:\n${localIp() ?: "(no Wi-Fi?)"}:$BRAIN_PORT\n\nController on your own phone: http://${localIp() ?: "<ip>"}:$BRAIN_PORT/controller.html", 14f))
         brainBox.addView(Button(this).apply {
-            text = "Test speaker (audio jack)"
+            text = "Test speaker"
             isAllCaps = false
             setOnClickListener { chime() }
         })

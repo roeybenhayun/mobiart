@@ -14,7 +14,7 @@ The holder looks like a deliberate piece of furniture or art. It keeps every dev
 **Goals**
 - A standing, self-supporting holder for five devices in the face layout, placed on top of a sideboard (top surface ~40 cm deep) against the wall.
 - A uniform look from the front: the panel hides the device bezels, the cases and the different phone sizes.
-- One power cable from the holder to the wall, for the charger in the base. The speaker is a separate wall-powered unit standing beside or behind the holder (owner's decision), so it adds its own plug and one audio cable.
+- One power cable from the holder to the wall, for the charger in the base. The speaker is a separate **Bluetooth** speaker placed anywhere nearby, with no audio cable (owner's decision, 2026-12-13).
 - Cut files that can be uploaded to an online laser-cutting service in the Netherlands and assembled at home with hand tools.
 - The software's wall layout (wall-spanning visuals, gaze) matches the real physical geometry.
 
@@ -39,7 +39,7 @@ The holder looks like a deliberate piece of furniture or art. It keeps every dev
   | Part | Device | Notes |
   |---|---|---|
   | center (eyes) | Galaxy Tab S4 (SM-T830) | Landscape; the nose will later be drawn on it |
-  | bottom (mouth) | Galaxy S9+ (SM-G965F) | Landscape; the brain. Only device with a 3.5 mm jack, which drives the speaker |
+  | bottom (mouth) | Galaxy S9+ (SM-G965F) | Landscape; the brain (the best phone). Plays sound to the Bluetooth speaker |
   | top | Galaxy A53 | Landscape. *(My call; it's a parameter, so swapping is cheap)* |
   | left ear | Pixel 6 | Portrait, mounted upside down so its buttons face outward *(my call)* |
   | right ear | Redmi Note 9 | Portrait. The weakest phone (3 GB RAM) goes on an ear *(my call)* |
@@ -54,7 +54,8 @@ The holder looks like a deliberate piece of furniture or art. It keeps every dev
   - Tab S4: 249.3 × 164.3 × 7.1
 - **Devices go in without cases.** The pockets are cut to the bare devices.
 - **Placement:** top of the sideboard, ~40 cm deep, standing straight up (no tilt), back about 3 cm from the wall. The wall socket is behind the sideboard, and the cable drops down behind it. Height is not limited.
-- **Power:** all devices connected 24/7. The S9+ (USB-C) also needs its 3.5 mm audio output wired to a speaker.
+- **Power:** all devices connected 24/7.
+- **Audio:** the brain (S9+) plays to a paired Bluetooth speaker. The speaker must stay on while powered: no auto-off, or auto-off can be disabled. Bluetooth lag (about 0.1–0.2 s) is fine for the sound effects; the later voice phase must delay the mouth animation to match.
 - **Fabrication:** cut by an online laser service. Candidates are Het Laser Lokaal (Amsterdam origin, first choice), Snijlab (Eindhoven), Eurocut and OpenFab. They accept SVG/DXF at 1:1 in mm. The owner assembles at home: screwdriver, sandpaper, glue, oil or paint. No jigsaw, no tracing.
 - **Software:** the existing APK and web art are unchanged, except the layout and camera-mount numbers (§7).
 
@@ -93,7 +94,7 @@ Spacing options: tight 6 mm, "face" 15 mm with 55 mm under the eyes, and spread 
    - Touch still works through the windows, including the hidden exit (hold the top-left of the screen for 5 s).
 2. **Pocket layer, 12 mm.** One cut-out per device: the measured outline plus 0.8 mm clearance. Each cut-out has:
    - relief notches wherever that device has side buttons, so no edge presses them;
-   - a notch at each port the cables use (USB-C on all; also the 3.5 mm jack on the S9+), so angled plugs fit.
+   - a notch at the USB-C port of each device, so the angled plug fits.
 
    Either one 12 mm sheet or two 6 mm sheets glued together; the builder chooses by availability and price.
 3. **Back: one hatch per device, 6 mm.** No single back plate. The front plate and pocket layer are glued into one rigid panel, and each pocket is closed by its own small hatch. *(My call, answering "how easy is it to take devices in and out".)*
@@ -116,14 +117,14 @@ Spacing options: tight 6 mm, "face" 15 mm with 55 mm under the eyes, and spread 
 - Inside the box:
   - **One multi-port USB charger** (at least 5 ports; about 60 W total is enough). It powers all five devices.
   - Spare cable length.
-- **The speaker is not in the base.** It's a separate wall-powered unit placed beside or behind the holder (brand not chosen yet). The S9+'s audio cable runs down with the others and leaves through the base's rear hole.
+- **The speaker is not in the base.** It's a Bluetooth speaker placed anywhere nearby; no audio cable goes through the holder.
 - **Openings:**
   - vent slots in the back and the floor;
-  - one rear hole for the charger's mains cable and the audio cable;
+  - one rear hole for the charger's mains cable;
   - one opening in the lid behind the panel, where the device cables enter.
 
 ### 5.4 Cables
-- Use 90° (angled) USB-C cables whose cable bends **backwards**, straight through the back plate, not sideways along the device edge. Also a 90° 3.5 mm audio cable for the S9+. The plug body that sits beside the device edge must stay under about 9 mm, so the tablet's plug fits in the 15 mm web next to an ear. *(My call: choose low-profile plugs; this goes on the shopping list.)*
+- Use 90° (angled) USB-C cables whose cable bends **backwards**, straight through the back plate, not sideways along the device edge.5 mm audio cable for the S9+. The plug body that sits beside the device edge must stay under about 9 mm, so the tablet's plug fits in the 15 mm web next to an ear. *(My call: choose low-profile plugs; this goes on the shopping list.)*
 - Plug orientation: landscape phones point their port toward the vertical centre line, ears point their port down, and the tablet's port points toward the nearest side. That keeps runs short.
 - Cables leave through the back-plate slots, run in small clips or a cut channel down the back of the panel, and enter the base through the lid opening.
 
@@ -161,7 +162,7 @@ Changing a measurement and re-running updates all three together.
 ### 6.3 Ordering and assembly
 1. Check the chosen service's maximum part size against the panel's ~504 × 419 mm, and its plywood thicknesses and actual tolerance. If a 504 mm part is too large, split the panel along a gap line and join it with a hidden backing strip.
 2. Optional before the full order: a cheap test cut of one phone pocket and window in 3 mm card or MDF, to check the fit.
-3. Order the cut parts. Glue the front plate to the pocket layer. Set threaded inserts. Build the base box. Fit the charger and speaker. Route the cables. Insert the devices with foam pads. Close the back plate. Stand the panel in the base.
+3. Order the cut parts. Glue the front plate to the pocket layer. Set threaded inserts. Build the base box. Fit the charger. Pair the S9+ with the Bluetooth speaker. Route the cables. Insert the devices with foam pads. Close the back plate. Stand the panel in the base.
 
 ## 7. Software changes that follow from the holder
 - `web/js/layout.js` `ARRAY`: the slot positions and sizes come from the real geometry. Today they are abstract equal-sized slots (405 × 360 units); after this change the tablet slot is about 1.6× wider and about 2.1× taller than a phone in landscape.
@@ -181,5 +182,5 @@ Changing a measurement and re-running updates all three together.
 ## 9. Owner decisions (2026-12-13)
 - Windows hide the bezels; camera holes where a camera is in a bezel.
 - The S9+ stays the mouth and brain despite its cracks.
-- The speaker is wall-powered and stands beside or behind the holder. Brand not chosen; it doesn't affect the cut files.
+- Audio goes over Bluetooth to a speaker that stays on (replaces the wired jack, 2026-12-13). Brand not chosen; it doesn't affect the cut files.
 - Decoration (engraving, sticker or veneer) is chosen after the first cut; the files support all three.

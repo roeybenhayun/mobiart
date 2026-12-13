@@ -19,7 +19,7 @@ The system is a generic **phone array**, not only a face. "Face" is the first *s
 | — | Nose | — | — | **physical object** between the eyes and the mouth |
 | `bottom` | Mouth | Landscape | cam5 | **brain** (controller hub) |
 
-- The **brain** is the `bottom` (mouth) phone. It drives a speaker through the **wired audio jack** (not Bluetooth) and, in later phases, uses its mic for voice control.
+- The **brain** is the `bottom` (mouth) phone. It plays sound to a paired **Bluetooth speaker** (changed from the wired jack on 2026-12-13, to avoid an audio cable) and, in later phases, uses its mic for voice control.
 - All phones use the **front (selfie) camera**, which faces the viewers.
 - The phones are **always on mains power** and run 24/7 as a dedicated installation.
 
@@ -34,7 +34,7 @@ The system is a generic **phone array**, not only a face. "Face" is the first *s
 │  │  • CameraX + detector ──┼──────────►│  • Hub (WS)  │  │
 │  │  • WebView (art)  ◄─────┼───────────┤  • Brain core│  │
 │  └─────────────────────────┘ scene/gaze│  • HTTP srv  │  │
-│                                        │  • Audio out │──┼──► wired speaker
+│                                        │  • Audio out │──┼──► Bluetooth speaker
 │                                        └──────▲───────┘  │
 │                                               │ HTTP/WS  │
 │                         Controller UI (web) ──┘          │
@@ -154,7 +154,7 @@ Live stats join the rotation once their data has arrived. A feed that fails keep
 The phones keep their displayed time in sync with the brain through a once-a-second `clock` message. This makes all screens agree, makes simulated time visible, and keeps the world wall in step.
 
 ### 3.7 Audio (phase 1)
-- **Simple sound effects** through the brain's wired speaker, for events such as a yawn on going to sleep, a "hmm" when someone arrives, or a blink tick. The mouth animates along with each sound.
+- **Simple sound effects** through the brain's Bluetooth speaker, for events such as a yawn on going to sleep, a "hmm" when someone arrives, or a blink tick. The mouth animates along with each sound.
 
 ## 4. Local development & testing (before any phone)
 1. **5-screen array simulator (browser)**: all positions laid out like the physical array at real phone aspect ratios, using the same art bundle as the phones.
