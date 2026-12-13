@@ -88,13 +88,17 @@ class GazeFusion(
     }
 
     companion object {
-        /** Where each camera sits relative to the eyes, in room units. */
+        /**
+         * Where each camera sits relative to the eyes, in room units (half the wall width), from the
+         * holder geometry: web/js/holder/geometry.js mountsFromHolder(). Only horizontal offsets.
+         * tools/holder/test/layout.test.mjs fails if these drift from the JS values.
+         */
         fun mount(pos: Position): Pair<Double, Double> = when (pos) {
             Position.CENTER -> 0.0 to 0.0
-            Position.LEFT -> -0.6 to 0.0
-            Position.RIGHT -> 0.6 to 0.0
-            Position.TOP -> 0.0 to -0.4
-            Position.BOTTOM -> 0.0 to 0.5
+            Position.LEFT -> -0.84 to 0.0
+            Position.RIGHT -> 0.71 to 0.0
+            Position.TOP -> -0.33 to 0.0
+            Position.BOTTOM -> -0.35 to 0.0
         }
     }
 }

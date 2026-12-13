@@ -23,15 +23,15 @@ class GazeFusionTest {
     @Test fun `ear cameras are offset by their mount position`() {
         val f = GazeFusion()
         f.update(Position.RIGHT, listOf(person(0.5)), 0)
-        assertEquals(0.6, assertNotNull(f.compute(0, cams)).x, 1e-9)
+        assertEquals(0.71, assertNotNull(f.compute(0, cams)).x, 1e-9)
     }
 
     @Test fun `same person seen by two cameras is merged`() {
         val f = GazeFusion()
-        f.update(Position.CENTER, listOf(person(0.8)), 0) // x = 0.6
-        f.update(Position.RIGHT, listOf(person(0.5)), 0) // x = 0.6
-        f.update(Position.LEFT, listOf(person(0.1, h = 0.1)), 0) // x = -1.4 -> separate, smaller
-        assertEquals(0.6, assertNotNull(f.compute(0, cams)).x, 1e-9)
+        f.update(Position.CENTER, listOf(person(0.855)), 0) // x = 0.71
+        f.update(Position.RIGHT, listOf(person(0.5)), 0) // x = 0.71
+        f.update(Position.LEFT, listOf(person(0.1, h = 0.1)), 0) // x = -1.64 -> separate, smaller
+        assertEquals(0.71, assertNotNull(f.compute(0, cams)).x, 1e-9)
     }
 
     @Test fun `sticks with the current person unless someone much closer appears`() {

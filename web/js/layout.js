@@ -1,18 +1,11 @@
-// Physical arrangement of the array (as in the sketch), in abstract units.
-// Landscape phones are 195x90 (≈19.5:9), portrait phones 90x195.
+// Physical arrangement of the array, in millimetres, from the holder's real geometry
+// (web/js/holder/params.js). Each slot is a device's visible window; the nose is drawn on the tablet.
+import { HOLDER } from './holder/params.js';
+import { layoutHolder, wallFromHolder, mountsFromHolder } from './holder/geometry.js';
 
-export const ARRAY = {
-  width: 405,
-  height: 360,
-  slots: {
-    top: { x: 105, y: 0, w: 195, h: 90 },
-    left: { x: 0, y: 105, w: 90, h: 195 },
-    center: { x: 105, y: 105, w: 195, h: 90 },
-    right: { x: 315, y: 105, w: 90, h: 195 },
-    bottom: { x: 105, y: 270, w: 195, h: 90 },
-  },
-  nose: { x: 202.5, y: 232, r: 28 },
-};
+const HOLDER_LAYOUT = layoutHolder(HOLDER);
+
+export const ARRAY = wallFromHolder(HOLDER_LAYOUT);
 
 /**
  * Lays out the array inside `container`, scaled to fit. `makeScreen(part)` returns the element
@@ -40,10 +33,6 @@ export function buildArray(container, makeScreen, { bezel = 4 } = {}) {
     screens[part] = screen;
     phones[part] = { el: phone, slot: s };
   }
-  const nose = document.createElement('div');
-  nose.className = 'nose';
-  nose.title = 'physical nose';
-  root.append(nose);
 
   function relayout() {
     const cs = getComputedStyle(container);
@@ -61,13 +50,6 @@ export function buildArray(container, makeScreen, { bezel = 4 } = {}) {
         padding: `${bezel}px`,
       });
     }
-    const n = ARRAY.nose;
-    Object.assign(nose.style, {
-      left: `${(n.x - n.r) * k}px`,
-      top: `${(n.y - n.r) * k}px`,
-      width: `${2 * n.r * k}px`,
-      height: `${2 * n.r * k}px`,
-    });
   }
   new ResizeObserver(relayout).observe(container);
   relayout();
@@ -75,13 +57,7 @@ export function buildArray(container, makeScreen, { bezel = 4 } = {}) {
 }
 
 /**
- * Where each camera sits relative to the eyes, in room units.
+ * Where each camera sits relative to the eyes, in room units (see mountsFromHolder).
  * Must match GazeFusion.mount() in brain-core (dev/mobiart/core/GazeFusion.kt).
  */
-export const CAMERA_MOUNTS = {
-  center: [0, 0],
-  left: [-0.6, 0],
-  right: [0.6, 0],
-  top: [0, -0.4],
-  bottom: [0, 0.5],
-};
+export const CAMERA_MOUNTS = mountsFromHolder(HOLDER_LAYOUT);

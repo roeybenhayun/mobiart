@@ -2,14 +2,22 @@
 // and animated from the brain-synced clock, so fish swim from phone to phone across the gaps.
 // When someone is being tracked, a small school of fish gathers toward them.
 
+import { ARRAY } from '../layout.js';
+
 const hash = (n) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
 const mod = (a, n) => ((a % n) + n) % n;
 
-const SAND_Y = 338; // wall units; the bottom phone holds the sea floor
-const LEDGE_Y = 296; // the ears' bottoms are rocky ledges
+// Everything is placed relative to the real slots (mm, see layout.js), so the sand stays on the mouth
+// and the ledges on the ears whatever the holder's measurements.
+const S = ARRAY.slots;
+export const SAND_Y = S.bottom.y + S.bottom.h * 0.9; // the bottom phone holds the sea floor
+export const LEDGE_Y = S.left.y + S.left.h - 6; // the ears' bottoms are rocky ledges
+const mouthX = (f) => S.bottom.x + f * S.bottom.w;
+const leftX = (f) => S.left.x + f * S.left.w;
+const rightX = (f) => S.right.x + f * S.right.w;
 
 function local(f) {
   const k = f.w / f.wall.w;
@@ -36,7 +44,8 @@ function lightRays(ctx, f) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 6; i++) {
-    const x0 = mod(hash(i) * 520 + T * (2 + hash(i + 1) * 3), 520) - 60;
+    const span = ARRAY.width + 115;
+    const x0 = mod(hash(i) * span + T * (2 + hash(i + 1) * 3), span) - 60;
     const spread = 18 + hash(i + 2) * 24;
     const alpha = 0.05 + 0.04 * Math.sin(T * 0.5 + i * 1.7);
     const g = ctx.createLinearGradient(0, Y(0), 0, Y(300));
@@ -88,19 +97,20 @@ function seaFloor(ctx, f, kit) {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-    kit.creature(ctx, f, 'rock', X(140), Y(SAND_Y + 6), 26 * k);
-    kit.creature(ctx, f, 'starfish', X(262), Y(SAND_Y + 10), 12 * k, { phase: 0.3 });
+    kit.creature(ctx, f, 'rock', X(mouthX(0.18)), Y(SAND_Y + 6), 26 * k);
+    kit.creature(ctx, f, 'starfish', X(mouthX(0.8)), Y(SAND_Y + 10), 12 * k, { phase: 0.3 });
     // a crab pacing the sand
-    const cx = 120 + 160 * (0.5 + 0.5 * Math.sin(T * 0.12));
+    const cx = mouthX(0.08 + 0.82 * (0.5 + 0.5 * Math.sin(T * 0.12)));
     kit.creature(ctx, f, 'crab', X(cx), Y(SAND_Y + 4), 16 * k, { phase: 1 });
   }
   // rocky ledges at the bottom of the ear phones
-  for (const [x, w] of [[20, 50], [70, 30], [335, 40], [380, 34]]) {
+  for (const [x, w] of [[leftX(0.22), 50], [leftX(0.78), 30], [rightX(0.22), 40], [rightX(0.72), 34]]) {
     if (Y(LEDGE_Y) < f.h && X(x) > -w * k && X(x) < f.w + w * k) kit.creature(ctx, f, 'rock', X(x), Y(LEDGE_Y + 6), w * k);
   }
   // seaweed rooted on the sand and the ledges
-  const weeds = [[115, SAND_Y, 60], [128, SAND_Y, 42], [205, SAND_Y, 70], [290, SAND_Y, 52],
-    [15, LEDGE_Y, 110], [38, LEDGE_Y, 80], [62, LEDGE_Y, 95], [345, LEDGE_Y, 120], [368, LEDGE_Y, 85], [392, LEDGE_Y, 100]];
+  const weeds = [[mouthX(0.05), SAND_Y, 60], [mouthX(0.12), SAND_Y, 42], [mouthX(0.51), SAND_Y, 70], [mouthX(0.95), SAND_Y, 52],
+    [leftX(0.17), LEDGE_Y, 110], [leftX(0.42), LEDGE_Y, 80], [leftX(0.69), LEDGE_Y, 95],
+    [rightX(0.33), LEDGE_Y, 120], [rightX(0.59), LEDGE_Y, 85], [rightX(0.86), LEDGE_Y, 100]];
   for (const [i, [x, y, h]] of weeds.entries()) {
     if (X(x) < -40 || X(x) > f.w + 40 || Y(y - h) > f.h || Y(y) < 0) continue;
     kit.creature(ctx, f, 'seaweed', X(x), Y(y), h * k, { phase: i * 1.3 });
@@ -110,7 +120,7 @@ function seaFloor(ctx, f, kit) {
 function bubbles(ctx, f, kit) {
   const { X, Y, k } = local(f);
   const T = f.nowMs / 1000;
-  const vents = [[140, SAND_Y], [30, LEDGE_Y], [370, LEDGE_Y]];
+  const vents = [[mouthX(0.18), SAND_Y], [leftX(0.33), LEDGE_Y], [rightX(0.61), LEDGE_Y]];
   for (const [v, [vx, vy]] of vents.entries()) {
     for (let i = 0; i < 9; i++) {
       const speed = 18 + hash(v * 31 + i) * 10;
@@ -128,8 +138,8 @@ function jellies(ctx, f, kit) {
   const { X, Y, k } = local(f);
   const T = f.nowMs / 1000;
   for (let i = 0; i < 3; i++) {
-    const y = 320 - mod(T * (3 + i) + i * 110, 360);
-    const x = 60 + i * 140 + Math.sin(T * 0.2 + i) * 30;
+    const y = ARRAY.height - 17 - mod(T * (3 + i) + i * 110, ARRAY.height);
+    const x = ARRAY.width * (0.15 + i * 0.35) + Math.sin(T * 0.2 + i) * 30;
     const size = (26 + i * 6) * k;
     if (X(x) < -size || X(x) > f.w + size || Y(y) < -size * 2 || Y(y) > f.h + size) continue;
     kit.creature(ctx, f, 'jelly', X(x), Y(y), size, { phase: i * 2 });
@@ -146,7 +156,7 @@ function fish(ctx, f, kit) {
     const dir = hash(i + 40) < 0.5 ? -1 : 1;
     const speed = 10 + hash(i + 1) * 22;
     const size = 10 + hash(i + 2) * 16;
-    const lane = 30 + hash(i + 3) * 260;
+    const lane = 30 + hash(i + 3) * (ARRAY.height - 100);
     let x = mod(T * speed + hash(i + 4) * span, span) - 70;
     if (dir < 0) x = f.wall.W - x;
     const y = lane + Math.sin(T * 0.7 + i) * 8;

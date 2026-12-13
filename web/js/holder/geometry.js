@@ -175,3 +175,41 @@ export function layoutHolder(params) {
 
   return { panel, parts, base, problems, draft: PARTS.some((p) => !params.parts[p].measured) };
 }
+
+/**
+ * The software's wall: each part's slot is its visible window, in mm, translated so the windows'
+ * bounding box starts at (0, 0). Scenes that span the array draw in these coordinates.
+ * @returns {{width:number, height:number, slots:Object<string,{x:number,y:number,w:number,h:number}>}}
+ */
+export function wallFromHolder(holder) {
+  const wins = PARTS.map((p) => holder.parts[p].window);
+  const x0 = Math.min(...wins.map((r) => r.x));
+  const y0 = Math.min(...wins.map((r) => r.y));
+  const slots = Object.fromEntries(PARTS.map((p) => {
+    const r = holder.parts[p].window;
+    return [p, rect(r.x - x0, r.y - y0, r.w, r.h)];
+  }));
+  return {
+    width: Math.max(...wins.map((r) => r.x + r.w)) - x0,
+    height: Math.max(...wins.map((r) => r.y + r.h)) - y0,
+    slots,
+  };
+}
+
+/**
+ * Where each camera sits relative to the eyes' window centre, in room units (half the wall width).
+ * Only the horizontal offset is used: a person centred in any camera is at roughly eye height, and a
+ * vertical offset would make the eyes look up or down at someone straight ahead.
+ * Must match GazeFusion.mount() in brain-core; a test checks both.
+ * @returns {Object<string,[number,number]>}
+ */
+export function mountsFromHolder(holder) {
+  const unit = wallFromHolder(holder).width / 2;
+  const c = holder.parts.center.window;
+  const cx = c.x + c.w / 2;
+  const r2 = (v) => Math.round(v * 100) / 100 + 0; // + 0 turns -0 into 0
+  return Object.fromEntries(PARTS.map((p) => {
+    const cam = holder.parts[p].camera;
+    return [p, [r2((cam.x - cx) / unit), 0]];
+  }));
+}
