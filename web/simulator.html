@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MobiArt · simulator</title>
+  <link rel="stylesheet" href="css/ui.css">
+  <link rel="stylesheet" href="css/array.css">
+  <style>
+    body { height: 100vh; display: grid; grid-template-columns: 1fr 360px 340px; overflow: hidden; }
+    @media (max-width: 1500px) { body { grid-template-columns: 1fr 360px; } #ctrlCol { display: none; } }
+    #stage { position: relative; display: flex; flex-direction: column; min-width: 0; }
+    #stage header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
+    #stage header h1 { font-size: 17px; }
+    #array { flex: 1; min-height: 0; padding: 10px 30px 30px; }
+    #panel { overflow-y: auto; padding: 14px 14px 30px; border-left: 1px solid var(--line); }
+    #ctrlCol { border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .handset { width: 310px; flex: 1; max-height: 680px; border: 10px solid #08080a; border-radius: 34px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px #2a2a30; }
+    .handset iframe { width: 100%; height: 100%; border: 0; }
+    #room { width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; background: #0d0d11; border: 1px solid var(--line); cursor: crosshair; touch-action: none; display: block; }
+    #cam { width: 100%; border-radius: 8px; transform: scaleX(-1); display: block; }
+  </style>
+</head>
+<body>
+  <section id="stage">
+    <header>
+      <h1>MobiArt simulator</h1>
+      <span class="tag"><span class="dot" id="conn"></span><span id="connText">brain offline</span></span>
+      <span class="grow"></span>
+      <button id="soundBtn">🔇 Sound off</button>
+      <a class="muted" href="gallery.html" target="_blank">theme gallery ↗</a>
+    </header>
+    <div id="array"></div>
+  </section>
+
+  <aside id="panel">
+    <div class="card">
+      <h2>Brain</h2>
+      <dl class="kv">
+        <dt>look</dt><dd id="look">–</dd>
+        <dt>auto</dt><dd id="autoLook">–</dd>
+        <dt>override</dt><dd id="override">–</dd>
+        <dt>clock</dt><dd id="clock">–</dd>
+        <dt>weather</dt><dd id="weather">–</dd>
+        <dt>presence</dt><dd id="presence">–</dd>
+        <dt>rules</dt><dd id="rules" class="muted">–</dd>
+        <dt>phones</dt><dd id="phones">–</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>Fake person</h2>
+      <div class="row chips" id="trackMode"></div>
+      <div class="row"><canvas id="room"></canvas></div>
+      <div class="row muted" id="trackHint" style="font-size:12px"></div>
+      <div class="slider row"><span>distance</span><input id="size" type="range" min="0.1" max="0.7" step="0.01" value="0.35"><output id="sizeOut"></output></div>
+      <div class="row chips" id="camToggles"></div>
+      <video id="cam" autoplay muted playsinline hidden></video>
+    </div>
+
+    <div class="card">
+      <h2>Time</h2>
+      <div class="row">
+        <input id="simTime" type="datetime-local" class="grow">
+        <button id="timeReal">real</button>
+      </div>
+      <div class="row chips" id="timePresets"></div>
+    </div>
+
+    <div class="card">
+      <h2>Weather</h2>
+      <div class="row chips" id="weatherPresets"></div>
+      <div class="slider row"><span>temp °C</span><input id="temp" type="range" min="-10" max="40" step="1" value="18"><output id="tempOut"></output></div>
+    </div>
+
+    <div class="card">
+      <h2>Presence timeout</h2>
+      <div class="row chips" id="sleepPresets"></div>
+    </div>
+
+    <div class="card">
+      <h2>Events</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </aside>
+
+  <aside id="ctrlCol">
+    <h2>Controller (your phone)</h2>
+    <div class="handset"><iframe src="controller.html" title="controller"></iframe></div>
+    <a class="muted" href="controller.html" target="_blank">open in new tab ↗</a>
+  </aside>
+
+  <script type="module" src="js/simulator.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121216">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>MobiArt controller</title>
+  <link rel="stylesheet" href="css/ui.css">
+  <style>
+    body { padding: 16px 14px 40px; max-width: 520px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    header h1 { font-size: 20px; }
+    .mini { display: grid; grid-template-columns: 8px 16px 8px; grid-template-rows: 6px 8px 6px; gap: 2px; }
+    .mini i { background: #3a3a44; border-radius: 1.5px; }
+    .mini i.on { background: var(--ok); }
+    .mini .top { grid-area: 1 / 2; } .mini .left { grid-area: 2 / 1 / 4 / 2; } .mini .center { grid-area: 2 / 2; }
+    .mini .right { grid-area: 2 / 3 / 4 / 4; } .mini .bottom { grid-area: 3 / 2; }
+    .now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .now .big { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .now .src { font-size: 13px; }
+    .src.manual { color: var(--accent); }
+    .inputs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .label { font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; }
+    .actions button { flex: 1; padding: 11px; }
+    .cam { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+    .cam:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+    .err { color: var(--bad); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mini" id="mini"><i class="top"></i><i class="left"></i><i class="center"></i><i class="right"></i><i class="bottom"></i></div>
+    <h1>MobiArt</h1>
+    <span class="grow"></span>
+    <span class="tag"><span class="dot" id="conn"></span><span id="connText">offline</span></span>
+  </header>
+
+  <section class="card">
+    <h2>Now showing</h2>
+    <div class="now"><span class="big" id="nowLook">–</span><span class="src" id="nowSrc"></span></div>
+    <div class="inputs" id="inputs"></div>
+  </section>
+
+  <section class="card">
+    <h2>Manual</h2>
+    <div class="label">Scene</div>
+    <div class="chips" id="sceneChips"></div>
+    <div class="label">Theme</div>
+    <div class="chips" id="themeChips"></div>
+    <div class="label">Mood</div>
+    <div class="chips" id="moodChips"></div>
+    <div class="muted" id="moodNote" style="font-size:12px;margin-top:4px" hidden>Mood only applies to the face scene.</div>
+    <div class="label">For</div>
+    <div class="chips" id="durChips"></div>
+    <div class="actions">
+      <button class="primary" id="apply">Apply</button>
+      <button id="release">Back to auto</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sounds</h2>
+    <div class="chips" id="soundChips"></div>
+    <div class="muted" id="soundNote" style="font-size:12px;margin-top:4px" hidden>Face sounds only play in the face scene.</div>
+  </section>
+
+  <section class="card">
+    <details id="settingsBox">
+      <summary><h2>Settings</h2></summary>
+      <div class="label">Location (city shown on the casual dashboard; drives weather and sun times)</div>
+      <div class="row">
+        <input id="citySearch" type="text" placeholder="search a city…" class="grow" autocomplete="off">
+        <button id="cityFind">Search</button>
+      </div>
+      <div class="chips" id="cityResults" style="margin-top:6px"></div>
+      <div class="row">
+        <input id="locName" type="text" placeholder="name" class="grow">
+        <input id="locCountry" type="text" placeholder="CC" maxlength="2" style="width:56px;text-transform:uppercase" title="country code (for the flag)">
+      </div>
+      <div class="row">
+        <input id="locLat" type="number" step="0.0001" placeholder="lat" class="grow">
+        <input id="locLon" type="number" step="0.0001" placeholder="lon" class="grow">
+        <button id="locHere" title="use this phone's location">📍</button>
+      </div>
+      <div class="label">Behaviour</div>
+      <div class="slider"><span>away after</span><input id="sleepAfter" type="range" min="10" max="1800" step="10"><output id="sleepAfterOut"></output></div>
+      <p class="muted" style="font-size:12px;margin:4px 0 0">With nobody seen for this long: dashboard by day, sleep at night.</p>
+      <div class="slider"><span>volume</span><input id="volume" type="range" min="0" max="1" step="0.05"><output id="volumeOut"></output></div>
+      <div class="row"><span class="muted">base theme</span><select id="baseTheme"></select></div>
+      <div class="label">Ticker messages (one per line)</div>
+      <textarea id="tickerText" style="min-height:90px" placeholder="Shown on the casual dashboard's ticker, before the built-in facts"></textarea>
+      <div class="label">News</div>
+      <div class="slider"><span>new every</span><input id="newsInterval" type="range" min="10" max="300" step="5"><output id="newsIntervalOut"></output></div>
+      <div class="label" style="margin-top:6px">Topics</div>
+      <div class="chips" id="newsTopics"></div>
+      <div class="label">Countries</div>
+      <div class="chips" id="newsCountries"></div>
+      <label class="row" style="margin-top:8px;font-size:13px"><input type="checkbox" id="newsGentle"> Skip distressing headlines (deaths, wars, disasters)</label>
+      <div class="label">Screensaver</div>
+      <div class="row"><span class="muted">mode</span><select id="saverMode"></select></div>
+      <div class="row"><button class="primary grow" id="saveSettings">Save settings</button></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary><h2>Camera calibration</h2></summary>
+      <div id="cams"></div>
+      <div class="row"><button class="primary grow" id="saveCams">Save calibration</button></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary><h2>Rules</h2></summary>
+      <p class="muted" style="font-size:12px">Applied top to bottom on top of the base look; later rules win. Conditions: timeOfDay, days, weather, present, tempBelow, tempAbove, minuteFrom/minuteTo (minute of the hour). A rule's "then" can set scene (face, casual, world), theme and mood.</p>
+      <textarea id="rulesText" spellcheck="false"></textarea>
+      <div class="err" id="rulesErr"></div>
+      <div class="row"><button class="primary grow" id="saveRules">Save rules</button><button id="resetRules">Revert</button><button id="defaultRules">Restore defaults</button></div>
+    </details>
+  </section>
+
+  <script type="module" src="js/controller.js"></script>
+</body>
+</html>

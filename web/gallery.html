@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MobiArt · theme gallery</title>
+  <link rel="stylesheet" href="css/array.css">
+  <style>
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #16161b; color: #ddd; font: 14px system-ui, sans-serif; }
+    header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #2a2a30; }
+    header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; }
+    .group { display: flex; gap: 4px; align-items: center; }
+    .group span { color: #888; margin-right: 4px; }
+    button { background: #26262e; color: #ddd; border: 1px solid #3a3a44; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    button.on { background: #4b6bd6; border-color: #4b6bd6; color: #fff; }
+    button:disabled { opacity: 0.3; cursor: not-allowed; }
+    #single { flex: 1; min-height: 0; padding: 20px; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    #grid { overflow: auto; }
+    #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding: 20px; }
+    #grid .cell { height: 340px; display: flex; flex-direction: column; }
+    #grid .cell h3 { margin: 0 0 6px; font-size: 13px; color: #aaa; font-weight: 500; }
+    #grid .cell .host { flex: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Theme gallery</h1>
+    <div class="group" id="scenes"><span>scene</span></div>
+    <div class="group" id="themes"><span>theme</span></div>
+    <div class="group" id="moods"><span>mood</span></div>
+    <div class="group" id="events"><span>event</span></div>
+    <div class="group"><button id="gridToggle">all moods</button></div>
+    <div class="group"><span>move the mouse to steer the eyes</span></div>
+  </header>
+  <div id="single"></div>
+  <div id="grid" hidden></div>
+  <script type="module" src="js/gallery.js"></script>
+</body>
+</html>
