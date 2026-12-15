@@ -7,7 +7,7 @@ Material: populieren multiplex (poplar plywood), 6 mm, for every file.
 
   File          Qty  Contents
   front.svg     1    front plate, 501.3 x 432.9 mm
-  pocket.svg    2    pocket layer, 501.3 x 432.9 mm (two copies glued into one 12 mm layer)
+  pocket.svg    2    pocket layer, 501.3 x 432.9 mm (2 identical copies, cut only - I glue them together myself)
   hatches.svg   1    5 back frames, the largest 262.9 x 177.9 mm
   base.svg      1    10 pieces of a finger-jointed box, the largest 514.3 x 180 mm
 
