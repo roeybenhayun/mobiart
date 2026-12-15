@@ -40,7 +40,7 @@ Upload from `holder-out/`:
 ## 4. Shopping list
 
 - 5 × **low-profile 90° USB-C cables** whose cable exits **backwards** (plug body ≤ 9 mm from the device edge)
-- 1 × **USB charger** with at least 5 ports, about 60 W total
+- 1 × **desktop USB charger** with at least 5 ports, about 60 W total, a **detachable** mains cord (the cord threads through the 30 mm hole in the back wall) and at most about **40 mm tall** (the base is 44 mm high inside). It sits behind the riser with its ports pointing sideways. Prefer a known brand with CE marking and over-temperature protection: it runs day and night in a closed box
 - 1 × **Bluetooth speaker** that stays on while powered (no auto-off, or auto-off can be disabled)
 - ≥ 10 × picture-frame **turn-buttons** with small screws (2 per hatch)
 - thin **EVA foam** sheet (2–3 mm) for the pads behind each device
