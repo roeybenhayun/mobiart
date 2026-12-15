@@ -21,7 +21,7 @@ export const HOLDER = {
   parts: {
     center: {
       device: 'Galaxy Tab S4',
-      measured: false,
+      measured: true,
       orientation: 'landscape',
       outline: { w: 249.3, h: 164.3, t: 7.1 },
       screen: { x: 11.7, y: 11.35, w: 226.6, h: 141.6 },
@@ -32,7 +32,7 @@ export const HOLDER = {
     },
     bottom: {
       device: 'Galaxy S9+',
-      measured: false,
+      measured: true,
       orientation: 'landscape',
       outline: { w: 158.1, h: 73.8, t: 8.5 },
       screen: { x: 8.7, y: 2.35, w: 142.1, h: 69.1 },
@@ -43,7 +43,7 @@ export const HOLDER = {
     },
     top: {
       device: 'Galaxy A53',
-      measured: false,
+      measured: true,
       orientation: 'landscape',
       outline: { w: 159.6, h: 74.8, t: 8.1 },
       screen: { x: 4.2, y: 3.55, w: 150.5, h: 67.7 },
@@ -54,7 +54,7 @@ export const HOLDER = {
     },
     left: {
       device: 'Pixel 6',
-      measured: false,
+      measured: true,
       orientation: 'reversePortrait', // upside down so its buttons face outward
       outline: { w: 74.8, h: 158.6, t: 8.9 },
       screen: { x: 4.05, y: 5.15, w: 66.7, h: 148.3 },
@@ -65,14 +65,14 @@ export const HOLDER = {
     },
     right: {
       device: 'Redmi Note 9',
-      measured: false,
+      measured: true,
       orientation: 'portrait',
       outline: { w: 77.2, h: 162.3, t: 8.9 },
       screen: { x: 3.9, y: 4.8, w: 69.4, h: 150.5 }, // chin at the bottom
       camera: { x: 11, y: 7.5 },
-      buttons: [{ edge: 'right', from: 50, to: 110 }],
+      buttons: [{ edge: 'right', from: 21, to: 63 }], // volume 21.7–44.0, power 51.4–62.0 (tape photo)
       ports: [{ edge: 'bottom', at: 38.6, plug: 9 }],
-      powerButton: { edge: 'right', at: 100 },
+      powerButton: { edge: 'right', at: 56.7 },
     },
   },
 };

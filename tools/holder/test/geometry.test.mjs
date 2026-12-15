@@ -60,7 +60,9 @@ test('defaults build without errors', () => {
 });
 
 test('draft until all measured', () => {
-  assert.equal(layoutHolder(HOLDER).draft, true);
+  const draft = copy();
+  draft.parts.right.measured = false;
+  assert.equal(layoutHolder(draft).draft, true);
   const params = copy();
   for (const p of Object.values(params.parts)) p.measured = true;
   const h = layoutHolder(params);

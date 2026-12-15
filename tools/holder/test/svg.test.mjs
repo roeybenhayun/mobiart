@@ -64,7 +64,9 @@ test('pocket notches are part of the pocket path', () => {
 });
 
 test('draft label until measured', () => {
-  for (const s of sheets(layoutHolder(HOLDER))) {
+  const draft = structuredClone(HOLDER);
+  draft.parts.right.measured = false;
+  for (const s of sheets(layoutHolder(draft))) {
     assert.match(s.name, /-DRAFT$/);
     assert.match(s.svg, /DRAFT/);
   }
