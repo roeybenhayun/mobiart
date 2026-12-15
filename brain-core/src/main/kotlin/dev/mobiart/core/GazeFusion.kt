@@ -97,7 +97,7 @@ class GazeFusion(
             Position.CENTER -> 0.0 to 0.0
             Position.LEFT -> -0.84 to 0.0
             Position.RIGHT -> 0.71 to 0.0
-            Position.TOP -> -0.33 to 0.0
+            Position.TOP -> -0.34 to 0.0
             Position.BOTTOM -> -0.35 to 0.0
         }
     }
