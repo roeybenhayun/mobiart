@@ -8,6 +8,7 @@ All of these take SVG files at 1:1 in millimetres:
 
 | Service | Notes |
 |---|---|
+| **CRE8** (Amsterdam, Kabelweg 32) | Upload at c-r-e-8.nl/lasersnijden-aanvraag; quote within a working day; 3 working days; poplar multiplex up to 12 mm cut, stocked up to 9 mm. Use `--service cre8` (below) |
 | **Het Laser Lokaal** (first choice) | Started in Amsterdam; online price tool; orders from one piece; ships within NL |
 | Snijlab (Eindhoven) | Online upload; several plywood types; fast delivery options |
 | Eurocut | Online instant pricing; delivers to NL |
@@ -21,6 +22,10 @@ All of these take SVG files at 1:1 in millimetres:
 4. **Optional test cut.** Order one phone's pocket and window in 3 mm card or MDF first, to check the fit before cutting everything in plywood.
 
 ## 3. What to order
+
+**For CRE8**, run `node tools/holder/generate.mjs --service cre8` and upload from `holder-out/cre8/`. CRE8 reads blue as cut and red as engrave, and wants no text and 5 mm clear at the edges; these files follow that. Choose *populieren multiplex 6 mm* for every file, and order `pocket.svg` twice (glued into the 12 mm layer).
+
+For other services:
 
 Upload from `holder-out/`:
 

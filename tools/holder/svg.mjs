@@ -1,8 +1,17 @@
 // Holder geometry → laser cut files (SVG, 1:1 in mm) and the sticker contour template.
 // Convention: red 0.1 mm hairlines are cuts, blue is engraving/labels, black is the sticker contour.
+// A service profile can change that (CRE8: blue = cut, red = engrave, no text, 5 mm clear edge).
 import { pocketOutline, hatchOutline } from '../../web/js/holder/geometry.js';
 
-const CUT = 'stroke="#ff0000" stroke-width="0.1" fill="none"';
+/** Laser service file conventions. `sheets` lists which sheets go to that service. */
+export const SERVICES = {
+  default: { cut: '#ff0000', labels: true, edge: 0, sheets: ['front', 'pocket', 'hatches', 'base', 'sticker'] },
+  // https://c-r-e-8.nl/lasersnijden-amsterdam/ontwerprichtlijnen/ — cut RGB 0,0,255; text as outlines; 5 mm from the edge
+  cre8: { cut: '#0000ff', labels: false, edge: 5, sheets: ['front', 'pocket', 'hatches', 'base'] },
+};
+
+let CUT = 'stroke="#ff0000" stroke-width="0.1" fill="none"';
+let EDGE = 0; // clear margin around the full-panel sheets (hatches and base already keep SPACING)
 const STICKER = 'stroke="#000000" stroke-width="0.1" fill="none"';
 const LABEL = 'fill="#0000ff" font-family="sans-serif"';
 const SPACING = 5;
@@ -28,20 +37,18 @@ const label = (x, y, text, size = 6) => !withLabels ? '' : `<text x="${n(x)}" y=
 
 const polyPath = (pts, dx = 0, dy = 0) => `M${pts.map(([px, py]) => `${n(px + dx)} ${n(py + dy)}`).join(' L')} Z`;
 
-/** One closed outline: the pocket with its notches, as an SVG path. */
-export function pocketPath(pocket, notches) {
-  return polyPath(pocketOutline(pocket, notches));
-}
+const outlinePath = (h) => `<path data-cut="outline" d="${roundRect(EDGE, EDGE, h.panel.w, h.panel.h, h.panel.r)}" `;
 
 function frontBody(h, style) {
   const PARTS = Object.keys(h.parts);
-  const out = [`<path data-cut="outline" d="${roundRect(0, 0, h.panel.w, h.panel.h, h.panel.r)}" ${style}/>`];
+  const o = EDGE;
+  const out = [`${outlinePath(h)}${style}/>`];
   for (const part of PARTS) {
     const { window: wdw, windowNotches } = h.parts[part];
-    const d = windowNotches.length ? polyPath(pocketOutline(wdw, windowNotches)) : roundRect(wdw.x, wdw.y, wdw.w, wdw.h, 3);
+    const d = windowNotches.length ? polyPath(pocketOutline(wdw, windowNotches), o, o) : roundRect(wdw.x + o, wdw.y + o, wdw.w, wdw.h, 3);
     out.push(`<path data-cut="window" data-part="${part}" d="${d}" ${style}/>`);
     const hole = h.parts[part].cameraHole;
-    if (hole) out.push(circle(hole, style, `data-cut="camera" data-part="${part}"`));
+    if (hole) out.push(circle({ ...hole, x: hole.x + o, y: hole.y + o }, style, `data-cut="camera" data-part="${part}"`));
   }
   return out;
 }
@@ -50,8 +57,13 @@ const draftLabel = (h, x, y) =>
   (h.draft ? [`<text x="${n(x)}" y="${n(y)}" font-size="7" ${LABEL}>DRAFT - unmeasured devices, do not order</text>`] : []);
 const DRAFT_BAND = 10; // extra sheet height under the parts for the DRAFT label
 
+const panelSheet = (h, body) => ({
+  body: [...body, ...draftLabel(h, 14 + EDGE, h.panel.h - 12 + EDGE)],
+  w: h.panel.w + 2 * EDGE, h: h.panel.h + 2 * EDGE,
+});
+
 function front(h) {
-  return { body: [...frontBody(h, CUT), ...draftLabel(h, 14, h.panel.h - 12)], w: h.panel.w, h: h.panel.h, parts: [{ name: 'front', w: h.panel.w, h: h.panel.h }] };
+  return { ...panelSheet(h, frontBody(h, CUT)), parts: [{ name: 'front', w: h.panel.w, h: h.panel.h }] };
 }
 
 function sticker(h) {
@@ -59,11 +71,11 @@ function sticker(h) {
 }
 
 function pocket(h) {
-  const body = [`<path data-cut="outline" d="${roundRect(0, 0, h.panel.w, h.panel.h, h.panel.r)}" ${CUT}/>`];
+  const body = [`${outlinePath(h)}${CUT}/>`];
   for (const [part, p] of Object.entries(h.parts)) {
-    body.push(`<path data-cut="pocket" data-part="${part}" d="${pocketPath(p.pocket, p.notches)}" ${CUT}/>`);
+    body.push(`<path data-cut="pocket" data-part="${part}" d="${polyPath(pocketOutline(p.pocket, p.notches), EDGE, EDGE)}" ${CUT}/>`);
   }
-  return { body: [...body, ...draftLabel(h, 14, h.panel.h - 12)], w: h.panel.w, h: h.panel.h, parts: [{ name: 'pocket', w: h.panel.w, h: h.panel.h }] };
+  return { ...panelSheet(h, body), parts: [{ name: 'pocket', w: h.panel.w, h: h.panel.h }] };
 }
 
 /** Lays shapes out in rows no wider than maxW (wrapping), each translated to its own origin. */
@@ -144,15 +156,20 @@ function baseParts(h) {
 }
 
 /**
- * @param {{sheetW?: number, labels?: boolean}} [opts] sheetW: widest sheet row (the service's
- *   maximum part width; default 600). labels: false leaves out the blue name labels (the DRAFT
- *   warning stays) for services that only accept cut paths.
+ * @param {{sheetW?: number, labels?: boolean, service?: string}} [opts] sheetW: widest sheet row (the
+ *   service's maximum part width; default 600). labels: false leaves out the blue name labels (the
+ *   DRAFT warning stays) for services that only accept cut paths. service: a key of SERVICES.
  * @returns {{name:string, w:number, h:number, svg:string, parts:{name:string,w:number,h:number}[]}[]}
  */
-export function sheets(h, { sheetW = 600, labels = true } = {}) {
+export function sheets(h, { sheetW = 600, labels = true, service = 'default' } = {}) {
+  const profile = SERVICES[service];
+  if (!profile) throw new Error(`unknown service "${service}" (known: ${Object.keys(SERVICES).join(', ')})`);
   const suffix = h.draft ? '-DRAFT' : '';
-  withLabels = labels;
-  return Object.entries({ front, pocket, hatches: (x) => hatches(x, sheetW), base: baseParts, sticker }).map(([name, make]) => {
+  withLabels = labels && profile.labels;
+  CUT = `stroke="${profile.cut}" stroke-width="0.1" fill="none"`;
+  EDGE = profile.edge;
+  const makers = { front, pocket, hatches: (x) => hatches(x, sheetW), base: baseParts, sticker };
+  return profile.sheets.map((name) => [name, makers[name]]).map(([name, make]) => {
     const s = make(h);
     return { name: name + suffix, w: s.w, h: s.h, parts: s.parts, svg: svgDoc(s.w, s.h, s.body.join('\n')) };
   });

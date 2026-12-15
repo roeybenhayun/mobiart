@@ -87,3 +87,26 @@ test('a low base gets a smaller cable hole that stays inside the back wall', () 
   p.base.insert = 12;
   assert.ok(layoutHolder(p).problems.some((e) => e.level === 'error' && /cable/.test(e.msg)));
 });
+
+test('CRE8 files: blue cut lines, no text, 5 mm clear edge, no sticker', () => {
+  const h = layoutHolder(HOLDER);
+  const list = sheets(h, { service: 'cre8' });
+  assert.deepEqual(list.map((s) => s.name), ['front', 'pocket', 'hatches', 'base']);
+  for (const s of list) {
+    assert.doesNotMatch(s.svg, /#ff0000|<text/, s.name);
+    assert.match(s.svg, /stroke="#0000ff"/, s.name);
+    const nums = [...s.svg.matchAll(/ d="([^"]+)"/g)].flatMap((m) => m[1].match(/-?[\d.]+/g).map(Number));
+    assert.ok(Math.min(...nums) >= 0, s.name); // arc flags are 0/1, coordinates are ≥ 5
+    const coords = [...s.svg.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].flatMap((m) => [Number(m[1]), Number(m[2])]);
+    assert.ok(Math.min(...coords) >= 5 - 1e-9, `${s.name} edge ${Math.min(...coords)}`);
+    assert.ok(Math.max(...coords) <= Math.max(s.w, s.h) - 5 + 1e-9, s.name);
+  }
+  const front = sheet(list, 'front');
+  assert.ok(Math.abs(front.w - (h.panel.w + 10)) < 1e-9);
+  // the default files keep their convention and the same geometry, shifted by the edge
+  const plain = sheet(sheets(h), 'front');
+  assert.match(plain.svg, /#ff0000/);
+  assert.match(plain.svg, /d="M10 0 /);
+  assert.match(front.svg, /d="M15 5 /);
+  assert.throws(() => sheets(h, { service: 'nope' }), /unknown service/);
+});
