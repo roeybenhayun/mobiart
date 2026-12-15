@@ -21,7 +21,7 @@ test('front sheet is 1:1 mm', () => {
 
 test('cut lines are red hairlines', () => {
   const front = byName(sheets(layoutHolder(HOLDER)), 'front');
-  const shapes = front.svg.match(/<(path|circle)\b[^>]*>/g);
+  const shapes = front.svg.match(/<(path|circle)\b[^>]*data-cut[^>]*>/g);
   assert.ok(shapes.length > 0);
   for (const s of shapes) {
     assert.match(s, /stroke="#ff0000"/);

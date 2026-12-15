@@ -31,7 +31,7 @@ Upload from `holder-out/`:
 
 | File | Material | Notes |
 |---|---|---|
-| `front.svg` | Birch plywood 6 mm | Red lines = cut. Blue = labels (engrave lightly or skip) |
+| `front.svg` | Birch plywood 6 mm | Red lines = cut. Blue lines = assembly labels, engrave lightly (`--no-labels` leaves them out) |
 | `pocket.svg` | Birch plywood 12 mm, or 2 × 6 mm glued | |
 | `hatches.svg` | Birch plywood 6 mm | |
 | `base.svg` | Birch plywood 6 mm | |
@@ -44,19 +44,22 @@ Upload from `holder-out/`:
 - 1 × **Bluetooth speaker** that stays on while powered (no auto-off, or auto-off can be disabled)
 - ≥ 10 × picture-frame **turn-buttons** with small screws (2 per hatch)
 - thin **EVA foam** sheet (2–3 mm) for the pads behind each device
+- 4 × **6 mm wooden dowels**, 18 mm long (cut from a 6 mm dowel rod), to line up the panel layers
 - wood glue, sandpaper, oil or paint
 - small adhesive cable clips
 
 ## 5. Assembly
 
+Every part has an engraved label on the face that ends up hidden: **A** is the front plate (label on its back), **B** the two pocket layers, the hatches carry their position and device, and each base piece says which way is up, inside or front.
+
 1. Sand the edges. Oil or paint the front plate and base now if you want a finish.
-2. Glue the **front plate to the pocket layer**, aligned on the outline. Clamp or weigh it down overnight.
+2. **Panel.** Glue the two **B** plates together, labels facing the same way, then glue **A** on, its label against B. Push the 4 dowels through the corner holes before clamping, so the windows and pockets line up exactly. One dowel hole sits off its corner, so a flipped layer simply won't fit. Clamp or weigh it down overnight, then sand the dowel ends flush.
 3. Screw **two turn-buttons per pocket** onto the back of the pocket layer, so each hatch can be locked and released by hand.
-4. Build the **base box**: floor, front, back, two sides, then the two lid pieces with the panel slot between them (glue and small screws).
+4. **Base box.** The pieces have interlocking fingers and slot together square: the floor, then the front and back walls, then the two sides, then the two lid pieces with the panel slot between them. Labels face inside (on the lid: underneath). Glue the joints; a few small screws are optional. Glue the riser on the floor under the slot and the two cleats under the lid on each side of it.
 5. Put the **charger** in the base. Feed its mains cable out through the round hole at the back.
 6. Plug the angled USB-C cables into the charger. Lead them up through the lid opening behind the panel, and clip them to the back of the panel.
 7. For each device:
-   1. Open its hatch.
+   1. Open its hatch (the engraved side faces out).
    2. Drop it in screen-first.
    3. Plug in its cable through the hatch's port slot.
    4. Put a foam pad on the hatch and close it.

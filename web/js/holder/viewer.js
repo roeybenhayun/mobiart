@@ -141,11 +141,13 @@ function build() {
     frontShape.holes.push(parts[p].windowNotches.length ? poly(pocketOutline(w, parts[p].windowNotches)) : rr(new THREE.Path(), w.x, w.y, w.w, w.h, 3));
     if (parts[p].cameraHole) frontShape.holes.push(hole(parts[p].cameraHole));
   }
+  for (const d of panel.dowels) frontShape.holes.push(hole(d));
   const front = extrude(frontShape, S.front, [ply, plyEdge]);
   panelGroup.add(front);
 
   const pocketShape = rr(new THREE.Shape(), 0, 0, panel.w, panel.h, HOLDER.radius);
   for (const p of PARTS) pocketShape.holes.push(poly(pocketOutline(parts[p].pocket, parts[p].notches)));
+  for (const d of panel.dowels) pocketShape.holes.push(hole(d));
   const pocket = extrude(pocketShape, S.pocket, [plyPocket, plyEdge]);
   panelGroup.add(pocket);
 

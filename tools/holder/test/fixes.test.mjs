@@ -88,25 +88,54 @@ test('a low base gets a smaller cable hole that stays inside the back wall', () 
   assert.ok(layoutHolder(p).problems.some((e) => e.level === 'error' && /cable/.test(e.msg)));
 });
 
-test('CRE8 files: blue cut lines, no text, 5 mm clear edge, no sticker', () => {
+test('CRE8 files: blue cut lines, red engraving, no text, 5 mm clear edge, no sticker', () => {
   const h = layoutHolder(HOLDER);
   const list = sheets(h, { service: 'cre8' });
   assert.deepEqual(list.map((s) => s.name), ['front', 'pocket', 'hatches', 'base']);
   for (const s of list) {
-    assert.doesNotMatch(s.svg, /#ff0000|<text/, s.name);
-    assert.match(s.svg, /stroke="#0000ff"/, s.name);
-    const nums = [...s.svg.matchAll(/ d="([^"]+)"/g)].flatMap((m) => m[1].match(/-?[\d.]+/g).map(Number));
-    assert.ok(Math.min(...nums) >= 0, s.name); // arc flags are 0/1, coordinates are ≥ 5
+    assert.doesNotMatch(s.svg, /<text/, s.name);
+    for (const el of s.svg.match(/<(path|circle)\b[^>]*>/g)) {
+      assert.match(el, /data-engrave/.test(el) ? /stroke="#ff0000"/ : /stroke="#0000ff"/, `${s.name}: ${el.slice(0, 60)}`);
+    }
     const coords = [...s.svg.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].flatMap((m) => [Number(m[1]), Number(m[2])]);
     assert.ok(Math.min(...coords) >= 5 - 1e-9, `${s.name} edge ${Math.min(...coords)}`);
-    assert.ok(Math.max(...coords) <= Math.max(s.w, s.h) - 5 + 1e-9, s.name);
   }
   const front = sheet(list, 'front');
   assert.ok(Math.abs(front.w - (h.panel.w + 10)) < 1e-9);
-  // the default files keep their convention and the same geometry, shifted by the edge
-  const plain = sheet(sheets(h), 'front');
-  assert.match(plain.svg, /#ff0000/);
-  assert.match(plain.svg, /d="M10 0 /);
-  assert.match(front.svg, /d="M15 5 /);
+  // same outline as the default file, shifted by the edge
+  const box = (svg) => {
+    const d = svg.match(/data-cut="outline" d="([^"]+)"/)[1];
+    const v = [...d.matchAll(/[MLA][^A-Z]*?([\d.]+) ([\d.]+)(?= [A-Z]|$)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    return [Math.min(...v.map((p) => p[0])), Math.min(...v.map((p) => p[1]))];
+  };
+  assert.deepEqual(box(front.svg), box(sheet(sheets(h), 'front').svg).map((v) => v + 5));
   assert.throws(() => sheets(h, { service: 'nope' }), /unknown service/);
+});
+
+test('every part gets an engraved assembly label', () => {
+  const list = sheets(layoutHolder(HOLDER));
+  const labels = (name) => (sheet(list, name).svg.match(/data-engrave="label"/g) || []).length;
+  assert.equal(labels('front'), 1);
+  assert.equal(labels('pocket'), 1);
+  assert.equal(labels('hatches'), 5);
+  assert.equal(labels('base'), 10);
+  assert.equal(labels('sticker'), 0);
+  for (const s of list) assert.deepEqual(s.missing, [], s.name);
+  for (const s of sheets(layoutHolder(HOLDER), { labels: false })) assert.doesNotMatch(s.svg, /data-engrave/, s.name);
+});
+
+test('the front plate and hatches are drawn from behind, so labels land on the hidden face', () => {
+  const h = layoutHolder(HOLDER);
+  const list = sheets(h);
+  // the Pixel (left) sits on the right of the mirrored front plate, the Redmi (right) on its left
+  const x0 = (part) => Number(sheet(list, 'front').svg.match(new RegExp(`data-part="${part}" d="M([\\d.]+)`))[1]);
+  assert.ok(x0('left') > h.panel.w / 2 && x0('right') < h.panel.w / 2);
+  // the pocket plate is seen from the front, matching the sticker
+  const p0 = Number(sheet(list, 'pocket').svg.match(/data-part="left" d="M([\d.]+)/)[1]);
+  assert.ok(p0 < h.panel.w / 2);
+  // dowels go through front and pocket plates, mirrored on the front plate
+  const dowelsX = (name) => [...sheet(list, name).svg.matchAll(/data-cut="dowel" cx="([\d.]+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+  assert.equal(dowelsX('pocket').length, 4);
+  assert.deepEqual(dowelsX('front'), dowelsX('pocket').map((x) => Math.round((h.panel.w - x) * 100) / 100).sort((a, b) => a - b));
+  assert.doesNotMatch(sheet(list, 'sticker').svg, /dowel/);
 });

@@ -17,7 +17,11 @@ const SHEETS = ['front', 'pocket', 'hatches', 'base', 'sticker'];
 export function writeSheets(params, out, { labels = true, service = 'default' } = {}) {
   const holder = layoutHolder(params);
   const list = sheets(holder, { sheetW: params.service.maxPart?.w ?? 600, labels, service });
-  const problems = [...holder.problems, ...oversize(list, params.service.maxPart)];
+  const problems = [
+    ...holder.problems,
+    ...oversize(list, params.service.maxPart),
+    ...list.flatMap((s) => s.missing.map((text) => ({ level: 'warn', part: s.name, msg: `no room to engrave "${text}"` }))),
+  ];
   mkdirSync(out, { recursive: true });
   // remove only our own previous files (final and draft names), never anything else in the folder
   for (const name of SHEETS) {

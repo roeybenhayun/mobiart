@@ -1,6 +1,7 @@
 // Holder geometry: params (see params.js) → every shape the cut files, the 3D preview and the wall
 // layout need. Pure and shared by the browser and Node. Panel coordinates: millimetres, origin at the
 // panel's top-left, x right, y down, as seen from the front.
+import { fingerBox } from './box.js';
 
 export const PARTS = ['top', 'left', 'center', 'right', 'bottom'];
 const BUTTON_RELIEF = 4; // depth of a side-button notch
@@ -15,6 +16,8 @@ const POWER_CUT = { along: 14, inside: 4 }; // U-notch at the power button
 const TURN = 12; // footprint of a picture-frame turn-button screwed beside a hatch
 const CABLE_HOLE = { r: 15, min: 7 }; // mains cable hole in the base's back wall
 const FLOOR_VENT = { w: 40, h: 10 }; // slots in the base floor, behind the riser, under the charger
+// alignment dowels through the front and pocket plates; one sits off the corner so a layer only fits one way round
+const DOWEL = { d: 6, inset: 12, offset: 18 };
 
 const rect = (x, y, w, h) => ({ x, y, w, h });
 const EPS = 0.01;
@@ -96,6 +99,36 @@ function floorVents(w, d, behind, t) {
   return ys.flatMap((y) => [-0.3, -0.1, 0.1, 0.3].map((f) => rect(w / 2 + f * w - FLOOR_VENT.w / 2, y - FLOOR_VENT.h / 2, FLOOR_VENT.w, FLOOR_VENT.h)));
 }
 
+/**
+ * The base box as flat pieces: finger-jointed shell plus the plain riser and cleats glued inside.
+ * Each: { name, label, w, h, outline: [[x, y]], holes: [{ c } | { r, cut }] } in the piece's own
+ * coordinates, drawn with the engraved (hidden) face up.
+ */
+function basePieces(base, t) {
+  const { w, d, h, slot } = base;
+  const box = fingerBox({ w, d, h, t, slotZ: slot.z, slotW: slot.w });
+  const lidBack = box.lidB.h;
+  const plain = (pw, ph) => [[0, 0], [pw, 0], [pw, ph], [0, ph]];
+  const piece = (name, label, key, holes = []) => ({ name, label, w: box[key].w, h: box[key].h, outline: box[key].outline, holes });
+  return [
+    piece('base front', 'FRONT WALL - INSIDE  ^ TOP', 'front'),
+    piece('base floor', 'FLOOR - INSIDE  ^ FRONT', 'floor', base.floorVents.map((r) => ({ r, cut: 'floor-vent' }))),
+    piece('base back', 'BACK WALL - INSIDE  ^ TOP', 'back', [
+      { c: { x: w / 2, y: h / 2, r: base.cableHole.r }, cut: 'cable' },
+      ...[-0.35, -0.2, 0.2, 0.35].map((f) => ({ r: rect(w / 2 + f * w - 20, h / 2 - 5, 40, 10), cut: 'opening' })),
+    ]),
+    piece('base side L', 'LEFT SIDE - INSIDE  < FRONT  ^ TOP', 'sideL'),
+    piece('base side R', 'RIGHT SIDE - INSIDE  FRONT >  ^ TOP', 'sideR'),
+    piece('base lid front', 'LID FRONT - UNDERSIDE  ^ FRONT', 'lidF'),
+    piece('base lid back', 'LID BACK - UNDERSIDE  ^ FRONT', 'lidB', [
+      { r: rect(w / 2 - 60, Math.max(2 * t, (lidBack - 40) / 2), 120, Math.min(40, lidBack - 4 * t)), cut: 'opening' },
+    ]),
+    { name: 'base riser', label: 'RISER', w: base.riser.w, h: base.riser.h, outline: plain(base.riser.w, base.riser.h), holes: [] },
+    { name: 'base cleat front', label: 'CLEAT FRONT', w: base.cleat.w, h: base.cleat.h, outline: plain(base.cleat.w, base.cleat.h), holes: [] },
+    { name: 'base cleat back', label: 'CLEAT BACK', w: base.cleat.w, h: base.cleat.h, outline: plain(base.cleat.w, base.cleat.h), holes: [] },
+  ];
+}
+
 /** Places the devices in the face layout (spec §5.1) and returns their outlines in panel coords. */
 function place(params) {
   const { gap, border } = params;
@@ -166,7 +199,7 @@ export function layoutHolder(params) {
       ...p.buttons.map((b) => notch(pocket, dev, b.edge, b.from, b.to, BUTTON_RELIEF)),
       ...p.ports.map((q) => notch(pocket, dev, q.edge, q.at - PORT_NOTCH_W / 2, q.at + PORT_NOTCH_W / 2, q.plug)),
     ];
-    parts[part] = { device: dev, window, windowNotches, pocket, notches, camera, cameraHole };
+    parts[part] = { device: dev, name: p.device, window, windowNotches, pocket, notches, camera, cameraHole };
     if (!p.measured) problems.push({ level: 'warn', part, msg: `${p.device}: unmeasured, using published sizes` });
   }
 
@@ -237,10 +270,20 @@ export function layoutHolder(params) {
       if (overlaps(parts[PARTS[i]].hatch.rect, parts[PARTS[j]].hatch.rect)) err(PARTS[i], `the ${PARTS[i]} and ${PARTS[j]} hatches overlap`);
     }
   }
+  // dowel holes in the border corners, above the part that sits in the base
+  const di = DOWEL.inset, low = panel.h - insert - di;
+  panel.dowels = [[di + DOWEL.offset, di], [panel.w - di, di], [di, low], [panel.w - di, low]]
+    .map(([x, y]) => ({ x, y, r: DOWEL.d / 2 }));
+  for (const c of panel.dowels) {
+    const near = PARTS.flatMap((o) => [parts[o].pocket, ...parts[o].notches, parts[o].hatch.rect]);
+    if (near.some((r) => rectGap(r, circleBox(c)) < MIN_WEB)) err('panel', `a dowel hole at ${c.x.toFixed(0)}, ${c.y.toFixed(0)} is too close to a pocket or hatch`);
+  }
+
   const usable = rect(MIN_WEB, MIN_WEB, panel.w - 2 * MIN_WEB, panel.h - insert - 2 * MIN_WEB);
   for (const part of PARTS) {
     const hatch = parts[part].hatch;
     const blocked = [
+      ...panel.dowels.map(circleBox),
       ...parts[part].notches,
       ...PARTS.filter((o) => o !== part).flatMap((o) => [parts[o].pocket, ...parts[o].notches, parts[o].hatch.rect]),
     ].map((r) => grow(r, 1));
@@ -261,12 +304,13 @@ export function layoutHolder(params) {
   // two cleats under the lid hold it front and back over the whole insert depth
   const t = s.base;
   const bw = panel.w + 2 * t + 1;
+  const slot = { w: s.front + s.pocket + 0.4, depth: insert, z: params.base.front };
   const base = {
     w: bw,
     d: params.base.d,
     h: params.base.h,
     sheet: t,
-    slot: { w: s.front + s.pocket + 0.4, depth: insert, z: params.base.front },
+    slot,
     riser: { w: bw - 2 * t, h: params.base.h - t - insert },
     cleat: { w: bw - 2 * t, h: insert - t },
     cableHole: { r: Math.min(CABLE_HOLE.r, (params.base.h - 2 * t - 2 * MIN_WEB) / 2) },
@@ -275,6 +319,7 @@ export function layoutHolder(params) {
   if (base.cableHole.r < CABLE_HOLE.min) err('base', `the back wall is too low for the mains cable hole (${(2 * base.cableHole.r).toFixed(1)} mm): make the base taller`);
   if (base.riser.h < 10) err('base', `the riser is only ${base.riser.h.toFixed(1)} mm: make the base taller or the insert shallower`);
   if (base.cleat.h < 6) err('base', `the cleats are only ${base.cleat.h.toFixed(1)} mm: make the insert deeper`);
+  base.pieces = basePieces(base, t);
 
   return { panel, parts, base, problems, draft: PARTS.some((p) => !params.parts[p].measured) };
 }
