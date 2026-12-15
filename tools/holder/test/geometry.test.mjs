@@ -26,7 +26,7 @@ test('window is the screen area', () => {
   const p = layoutHolder(HOLDER).parts;
   const s = HOLDER.parts.top.screen;
   near(p.top.window.x, p.top.device.x + s.x);
-  near(p.top.window.y, p.top.device.y + s.y);
+  near(p.top.window.y, p.top.device.y + HOLDER.clearance + s.y); // the device rests on the pocket floor
   near(p.top.window.w, s.w);
   near(p.top.window.h, s.h);
 });

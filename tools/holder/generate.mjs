@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Writes the holder's laser cut files and sticker template from web/js/holder/params.js.
-//   node tools/holder/generate.mjs [--out holder-out]
+//   node tools/holder/generate.mjs [--out holder-out] [--no-labels]
+// --no-labels: leave out the blue name labels, for services that only accept cut paths.
 // Nothing is written while the geometry has errors, so an unbuildable file can never be ordered.
 import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,9 +13,9 @@ import { sheets, oversize } from './svg.mjs';
 const SHEETS = ['front', 'pocket', 'hatches', 'base', 'sticker'];
 
 /** @returns {{holder:Object, problems:Array, written:string[]}} */
-export function writeSheets(params, out) {
+export function writeSheets(params, out, { labels = true } = {}) {
   const holder = layoutHolder(params);
-  const list = sheets(holder);
+  const list = sheets(holder, { sheetW: params.service.maxPart?.w ?? 600, labels });
   const problems = [...holder.problems, ...oversize(list, params.service.maxPart)];
   mkdirSync(out, { recursive: true });
   // remove only our own previous files (final and draft names), never anything else in the folder
@@ -32,7 +33,7 @@ export function writeSheets(params, out) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const i = process.argv.indexOf('--out');
   const out = i > 0 && process.argv[i + 1] ? process.argv[i + 1] : 'holder-out';
-  const { holder, problems, written } = writeSheets(HOLDER, out);
+  const { holder, problems, written } = writeSheets(HOLDER, out, { labels: !process.argv.includes('--no-labels') });
   console.log(`panel ${holder.panel.w.toFixed(1)} × ${holder.panel.h.toFixed(1)} mm · base ${holder.base.w.toFixed(1)} × ${holder.base.d} × ${holder.base.h} mm`);
   for (const p of problems) console.log(`${p.level === 'error' ? 'ERROR' : 'warn '} ${p.part}: ${p.msg}`);
   if (written.length) console.log(`wrote ${written.join(', ')} to ${out}/`);

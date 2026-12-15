@@ -12,6 +12,9 @@ const HATCH_MIN_RIM = 2; // ...and never less than this
 const VENT = { r: 5, pitch: 22, inset: 12 };
 const PORT_CUT = { along: 18, inside: 4 }; // U-slot over the plug: 18 wide, from 4 mm inside the device edge to the hatch edge
 const POWER_CUT = { along: 14, inside: 4 }; // U-notch at the power button
+const TURN = 12; // footprint of a picture-frame turn-button screwed beside a hatch
+const CABLE_HOLE = { r: 15, min: 7 }; // mains cable hole in the base's back wall
+const FLOOR_VENT = { w: 40, h: 10 }; // slots in the base floor, behind the riser, under the charger
 
 const rect = (x, y, w, h) => ({ x, y, w, h });
 const EPS = 0.01;
@@ -68,6 +71,31 @@ function rectGap(a, b) {
 const circleBox = (c) => rect(c.x - c.r, c.y - c.r, 2 * c.r, 2 * c.r);
 const pointGap = (p, r) => Math.hypot(Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), Math.max(r.y - p.y, 0, p.y - (r.y + r.h)));
 
+/** First free TURN×TURN spot just outside each side of a hatch: [{side, rect}], at most one per side. */
+function turnSpots(h, usable, blocked) {
+  const out = [];
+  const sides = {
+    top: (v) => rect(v, h.y - 0.5 - TURN, TURN, TURN),
+    bottom: (v) => rect(v, h.y + h.h + 0.5, TURN, TURN),
+    left: (v) => rect(h.x - 0.5 - TURN, v, TURN, TURN),
+    right: (v) => rect(h.x + h.w + 0.5, v, TURN, TURN),
+  };
+  for (const [side, at] of Object.entries(sides)) {
+    const [from, len] = side === 'top' || side === 'bottom' ? [h.x, h.w] : [h.y, h.h];
+    for (let v = from; v <= from + len - TURN; v += 2) {
+      const r = at(v);
+      if (contains(usable, r) && !blocked.some((b) => overlaps(b, r))) { out.push({ side, rect: r }); break; }
+    }
+  }
+  return out;
+}
+
+/** Two rows of slots in the floor (w wide, d deep, y from the front), behind the panel's riser. */
+function floorVents(w, d, behind, t) {
+  const ys = [behind + (d - t - behind) / 3, behind + (2 * (d - t - behind)) / 3];
+  return ys.flatMap((y) => [-0.3, -0.1, 0.1, 0.3].map((f) => rect(w / 2 + f * w - FLOOR_VENT.w / 2, y - FLOOR_VENT.h / 2, FLOOR_VENT.w, FLOOR_VENT.h)));
+}
+
 /** Places the devices in the face layout (spec §5.1) and returns their outlines in panel coords. */
 function place(params) {
   const { gap, border } = params;
@@ -116,12 +144,14 @@ export function layoutHolder(params) {
   for (const part of PARTS) {
     const p = params.parts[part];
     const dev = devices[part];
-    const window = rect(dev.x + p.screen.x, dev.y + p.screen.y, p.screen.w, p.screen.h);
+    // the device rests on the pocket floor, `clearance` lower than the centred outline
+    const seated = rect(dev.x, dev.y + params.clearance, dev.w, dev.h);
+    const window = rect(seated.x + p.screen.x, seated.y + p.screen.y, p.screen.w, p.screen.h);
     const pocket = grow(dev, params.clearance);
-    const camera = { x: dev.x + p.camera.x, y: dev.y + p.camera.y };
+    const camera = { x: seated.x + p.camera.x, y: seated.y + p.camera.y };
 
-    if (!contains(dev, window)) err(part, `${p.device}: the screen window reaches outside the device outline (check screen x/y/w/h; landscape devices swap w and h)`);
-    if (!inside(camera, dev)) err(part, `${p.device}: the front camera is outside the device outline`);
+    if (!contains(seated, window)) err(part, `${p.device}: the screen window reaches outside the device outline (check screen x/y/w/h; landscape devices swap w and h)`);
+    if (!inside(camera, seated)) err(part, `${p.device}: the front camera is outside the device outline`);
 
     let cameraHole = null, windowNotches = [];
     if (inside(camera, window)) {
@@ -155,6 +185,12 @@ export function layoutHolder(params) {
       }
     }
   }
+
+  const insert = params.base.insert;
+  const maxX = Math.max(...PARTS.map((p) => devices[p].x + devices[p].w));
+  const maxY = Math.max(...PARTS.map((p) => devices[p].y + devices[p].h));
+  // the bottom border grows by the part that sits inside the base, so `border` stays visible
+  const panel = { w: maxX + params.border, h: maxY + params.border + insert, r: params.radius };
 
   // hatches: pocket + margin, pulled back on any side where it would cover another part's pocket or notch
   for (const part of PARTS) {
@@ -195,12 +231,24 @@ export function layoutHolder(params) {
     q.hatch = { rect: hatch, vents, portSlots, powerCut };
   }
 
+  // hatches must not collide, and each needs wood for two turn-buttons beside it
+  for (let i = 0; i < PARTS.length; i++) {
+    for (let j = i + 1; j < PARTS.length; j++) {
+      if (overlaps(parts[PARTS[i]].hatch.rect, parts[PARTS[j]].hatch.rect)) err(PARTS[i], `the ${PARTS[i]} and ${PARTS[j]} hatches overlap`);
+    }
+  }
+  const usable = rect(MIN_WEB, MIN_WEB, panel.w - 2 * MIN_WEB, panel.h - insert - 2 * MIN_WEB);
+  for (const part of PARTS) {
+    const hatch = parts[part].hatch;
+    const blocked = [
+      ...parts[part].notches,
+      ...PARTS.filter((o) => o !== part).flatMap((o) => [parts[o].pocket, ...parts[o].notches, parts[o].hatch.rect]),
+    ].map((r) => grow(r, 1));
+    hatch.turnSpots = turnSpots(hatch.rect, usable, blocked);
+    if (hatch.turnSpots.length < 2) err(part, `no room for two turn-buttons beside the ${part} hatch`);
+  }
+
   const s = params.sheets;
-  const insert = params.base.insert;
-  const maxX = Math.max(...PARTS.map((p) => devices[p].x + devices[p].w));
-  const maxY = Math.max(...PARTS.map((p) => devices[p].y + devices[p].h));
-  // the bottom border grows by the part that sits inside the base, so `border` stays visible
-  const panel = { w: maxX + params.border, h: maxY + params.border + insert };
 
   // notches must stay inside the panel
   for (const part of PARTS) {
@@ -221,7 +269,10 @@ export function layoutHolder(params) {
     slot: { w: s.front + s.pocket + 0.4, depth: insert, z: params.base.front },
     riser: { w: bw - 2 * t, h: params.base.h - t - insert },
     cleat: { w: bw - 2 * t, h: insert - t },
+    cableHole: { r: Math.min(CABLE_HOLE.r, (params.base.h - 2 * t - 2 * MIN_WEB) / 2) },
+    floorVents: floorVents(bw, params.base.d, params.base.front + s.front + s.pocket + 0.4, t),
   };
+  if (base.cableHole.r < CABLE_HOLE.min) err('base', `the back wall is too low for the mains cable hole (${(2 * base.cableHole.r).toFixed(1)} mm): make the base taller`);
   if (base.riser.h < 10) err('base', `the riser is only ${base.riser.h.toFixed(1)} mm: make the base taller or the insert shallower`);
   if (base.cleat.h < 6) err('base', `the cleats are only ${base.cleat.h.toFixed(1)} mm: make the insert deeper`);
 
@@ -274,15 +325,36 @@ function edgeOf(r, pocket) {
   return 'right';
 }
 
-/** Sorted, merged spans [a, b, depth] along one edge. */
-function spans(list) {
+/**
+ * The union of spans [a, b, depth] along one edge as non-overlapping [a, b, depth] segments, in
+ * order: where spans overlap the deeper one wins only over the stretch it actually covers.
+ */
+function profile(list) {
+  const cuts = [...new Set(list.flatMap(([a, b]) => [a, b]))].sort((p, q) => p - q);
   const out = [];
-  for (const s of [...list].sort((p, q) => p[0] - q[0])) {
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const [a, b] = [cuts[i], cuts[i + 1]];
+    const d = Math.max(0, ...list.filter((s) => s[0] <= a + EPS && s[1] >= b - EPS).map((s) => s[2]));
+    if (d <= 0) continue;
     const last = out[out.length - 1];
-    if (last && s[0] <= last[1]) { last[1] = Math.max(last[1], s[1]); last[2] = Math.max(last[2], s[2]); } else out.push([...s]);
+    if (last && Math.abs(last[1] - a) < EPS && Math.abs(last[2] - d) < EPS) last[1] = b;
+    else out.push([a, b, d]);
   }
   return out;
 }
+const reversed = (segs) => segs.slice().reverse().map(([a, b, d]) => [b, a, d]);
+
+/** Points walking `segs` (in walking order) along an edge; pt(along, depth) maps to panel coords. */
+function walkEdge(segs, pt) {
+  const out = [];
+  segs.forEach(([a, b, d], i) => {
+    if (!(i > 0 && Math.abs(segs[i - 1][1] - a) < EPS)) out.push(pt(a, 0));
+    out.push(pt(a, d), pt(b, d));
+    if (!(i < segs.length - 1 && Math.abs(segs[i + 1][0] - b) < EPS)) out.push(pt(b, 0));
+  });
+  return out;
+}
+const dedupe = (pts) => pts.filter((p, i) => i === 0 || Math.abs(p[0] - pts[i - 1][0]) > EPS || Math.abs(p[1] - pts[i - 1][1]) > EPS);
 
 /** The pocket rectangle with every notch walked into its edge, clockwise, as [x, y] points. */
 export function pocketOutline(pocket, notches) {
@@ -293,15 +365,12 @@ export function pocketOutline(pocket, notches) {
     if (e === 'top' || e === 'bottom') by[e].push([Math.max(x, r.x), Math.min(x + w, r.x + r.w), r.h]);
     else by[e].push([Math.max(y, r.y), Math.min(y + h, r.y + r.h), r.w]);
   }
-  const pts = [[x, y]];
-  for (const [a, b, d] of spans(by.top)) pts.push([a, y], [a, y - d], [b, y - d], [b, y]);
-  pts.push([x + w, y]);
-  for (const [a, b, d] of spans(by.right)) pts.push([x + w, a], [x + w + d, a], [x + w + d, b], [x + w, b]);
-  pts.push([x + w, y + h]);
-  for (const [a, b, d] of spans(by.bottom).reverse()) pts.push([b, y + h], [b, y + h + d], [a, y + h + d], [a, y + h]);
-  pts.push([x, y + h]);
-  for (const [a, b, d] of spans(by.left).reverse()) pts.push([x, b], [x - d, b], [x - d, a], [x, a]);
-  return pts;
+  return dedupe([
+    [x, y], ...walkEdge(profile(by.top), (s, d) => [s, y - d]),
+    [x + w, y], ...walkEdge(profile(by.right), (s, d) => [x + w + d, s]),
+    [x + w, y + h], ...walkEdge(reversed(profile(by.bottom)), (s, d) => [s, y + h + d]),
+    [x, y + h], ...walkEdge(reversed(profile(by.left)), (s, d) => [x - d, s]),
+  ]);
 }
 
 
@@ -318,13 +387,10 @@ export function hatchOutline(r, cuts) {
     else if (c.y < y) by.top.push([Math.max(x, c.x), Math.min(x + w, c.x + c.w), c.y + c.h - y]);
     else by.bottom.push([Math.max(x, c.x), Math.min(x + w, c.x + c.w), y + h - c.y]);
   }
-  const pts = [[x, y]];
-  for (const [a, b, d] of spans(by.top)) pts.push([a, y], [a, y + d], [b, y + d], [b, y]);
-  pts.push([x + w, y]);
-  for (const [a, b, d] of spans(by.right)) pts.push([x + w, a], [x + w - d, a], [x + w - d, b], [x + w, b]);
-  pts.push([x + w, y + h]);
-  for (const [a, b, d] of spans(by.bottom).reverse()) pts.push([b, y + h], [b, y + h - d], [a, y + h - d], [a, y + h]);
-  pts.push([x, y + h]);
-  for (const [a, b, d] of spans(by.left).reverse()) pts.push([x, b], [x + d, b], [x + d, a], [x, a]);
-  return pts;
+  return dedupe([
+    [x, y], ...walkEdge(profile(by.top), (s, d) => [s, y + d]),
+    [x + w, y], ...walkEdge(profile(by.right), (s, d) => [x + w - d, s]),
+    [x + w, y + h], ...walkEdge(reversed(profile(by.bottom)), (s, d) => [s, y + h - d]),
+    [x, y + h], ...walkEdge(reversed(profile(by.left)), (s, d) => [x + d, s]),
+  ]);
 }

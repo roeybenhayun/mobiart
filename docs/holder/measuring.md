@@ -54,7 +54,7 @@ It prints the lit screen size in the device's natural orientation, for example `
 | `screen.x`, `screen.y` | From the device's top-left corner to the top-left corner of the **lit** area (switch the screen on, white background) |
 | `screen.w`, `screen.h` | From `screen-size.sh` (swap only when the device sits turned 90° from its natural orientation) |
 | `camera.x`, `camera.y` | Centre of the front camera lens |
-| `buttons` | For each side button: the edge it's on, and where it starts and ends along that edge (`from`, `to`; measured from the top for left/right edges, from the left for top/bottom edges) |
+| `buttons` | For each side button: the edge it's on, and where it starts and ends along that edge (`from`, `to`; measured from the top for left/right edges, from the left for top/bottom edges). Record buttons on **every** edge, including the one the device rests on: an unrecorded button there is pressed by the device's own weight. The to-scale drawings on dimensions.com show the buttons for most phones |
 | `ports` | The charging port: its edge and the position of its centre along that edge (`at`). Leave `plug: 9` unless your angled cable's plug body sticks out further |
 | `powerButton` | Which edge, and the centre of the power button along it (`at`) |
 

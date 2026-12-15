@@ -23,7 +23,8 @@ function roundRect(x, y, w, h, r) {
 }
 
 const circle = (c, style, attrs = '') => `<circle ${attrs} cx="${n(c.x)}" cy="${n(c.y)}" r="${n(c.r)}" ${style}/>`;
-const label = (x, y, text, size = 6) => `<text x="${n(x)}" y="${n(y)}" font-size="${size}" ${LABEL}>${text}</text>`;
+let withLabels = true;
+const label = (x, y, text, size = 6) => !withLabels ? '' : `<text x="${n(x)}" y="${n(y)}" font-size="${size}" ${LABEL}>${text}</text>`;
 
 const polyPath = (pts, dx = 0, dy = 0) => `M${pts.map(([px, py]) => `${n(px + dx)} ${n(py + dy)}`).join(' L')} Z`;
 
@@ -34,7 +35,7 @@ export function pocketPath(pocket, notches) {
 
 function frontBody(h, style) {
   const PARTS = Object.keys(h.parts);
-  const out = [`<path data-cut="outline" d="${roundRect(0, 0, h.panel.w, h.panel.h, 10)}" ${style}/>`];
+  const out = [`<path data-cut="outline" d="${roundRect(0, 0, h.panel.w, h.panel.h, h.panel.r)}" ${style}/>`];
   for (const part of PARTS) {
     const { window: wdw, windowNotches } = h.parts[part];
     const d = windowNotches.length ? polyPath(pocketOutline(wdw, windowNotches)) : roundRect(wdw.x, wdw.y, wdw.w, wdw.h, 3);
@@ -45,7 +46,9 @@ function frontBody(h, style) {
   return out;
 }
 
-const draftLabel = (h, x, y) => (h.draft ? [label(x, y, 'DRAFT - unmeasured devices, do not order', 7)] : []);
+const draftLabel = (h, x, y) =>
+  (h.draft ? [`<text x="${n(x)}" y="${n(y)}" font-size="7" ${LABEL}>DRAFT - unmeasured devices, do not order</text>`] : []);
+const DRAFT_BAND = 10; // extra sheet height under the parts for the DRAFT label
 
 function front(h) {
   return { body: [...frontBody(h, CUT), ...draftLabel(h, 14, h.panel.h - 12)], w: h.panel.w, h: h.panel.h, parts: [{ name: 'front', w: h.panel.w, h: h.panel.h }] };
@@ -56,14 +59,28 @@ function sticker(h) {
 }
 
 function pocket(h) {
-  const body = [`<path data-cut="outline" d="${roundRect(0, 0, h.panel.w, h.panel.h, 10)}" ${CUT}/>`];
+  const body = [`<path data-cut="outline" d="${roundRect(0, 0, h.panel.w, h.panel.h, h.panel.r)}" ${CUT}/>`];
   for (const [part, p] of Object.entries(h.parts)) {
     body.push(`<path data-cut="pocket" data-part="${part}" d="${pocketPath(p.pocket, p.notches)}" ${CUT}/>`);
   }
   return { body: [...body, ...draftLabel(h, 14, h.panel.h - 12)], w: h.panel.w, h: h.panel.h, parts: [{ name: 'pocket', w: h.panel.w, h: h.panel.h }] };
 }
 
-/** Lays shapes out in a row (hatches) or a column (base parts), each translated to its own origin. */
+/** Lays shapes out in rows no wider than maxW (wrapping), each translated to its own origin. */
+function arrangeRows(items, maxW) {
+  let x = SPACING, y = SPACING, rowH = 0, w = 0;
+  const placed = items.map((it) => {
+    if (x > SPACING && x + it.w + SPACING > maxW) { x = SPACING; y += rowH + SPACING; rowH = 0; }
+    const at = { x, y };
+    x += it.w + SPACING;
+    w = Math.max(w, x);
+    rowH = Math.max(rowH, it.h);
+    return { ...it, at };
+  });
+  return { placed, w, h: y + rowH + SPACING };
+}
+
+/** Lays shapes out in a column, each translated to its own origin. */
 function arrange(items, direction) {
   let cursor = SPACING;
   const placed = items.map((it) => {
@@ -76,9 +93,9 @@ function arrange(items, direction) {
   return { placed, w, h: hgt };
 }
 
-function hatches(h) {
+function hatches(h, sheetW) {
   const items = Object.entries(h.parts).map(([part, p]) => ({ part, w: p.hatch.rect.w, h: p.hatch.rect.h, hatch: p.hatch }));
-  const { placed, w, h: hh } = arrange(items, 'row');
+  const { placed, w, h: hh } = arrangeRows(items, sheetW);
   const body = [];
   for (const it of placed) {
     const ox = it.at.x - it.hatch.rect.x, oy = it.at.y - it.hatch.rect.y;
@@ -88,7 +105,7 @@ function hatches(h) {
     for (const v of it.hatch.vents) body.push(circle(t(v), CUT, 'data-cut="vent"'));
     body.push(label(it.at.x + 6, it.at.y + 10, it.part));
   }
-  return { body: [...body, ...draftLabel(h, SPACING, hh - 1)], w, h: hh + (h.draft ? 8 : 0), parts: placed.map((p) => ({ name: `hatch ${p.part}`, w: p.w, h: p.h })) };
+  return { body: [...body, ...draftLabel(h, SPACING, hh + 7)], w, h: hh + (h.draft ? DRAFT_BAND : 0), parts: placed.map((p) => ({ name: `hatch ${p.part}`, w: p.w, h: p.h })) };
 }
 
 function baseParts(h) {
@@ -96,12 +113,12 @@ function baseParts(h) {
   const wallH = bh - 2 * t;
   const lidBack = d - slot.z - slot.w;
   const items = [
-    { name: 'base floor', w, h: d, holes: [] },
     { name: 'base front', w, h: wallH, holes: [] },
+    { name: 'base floor', w, h: d, holes: h.base.floorVents.map((r) => ({ r, cut: 'floor-vent' })) },
     {
       name: 'base back', w, h: wallH,
       holes: [
-        { c: { x: w / 2, y: wallH / 2, r: 15 } },
+        { c: { x: w / 2, y: wallH / 2, r: h.base.cableHole.r } },
         ...[-0.35, -0.2, 0.2, 0.35].map((f) => ({ r: { x: w / 2 + f * w - 20, y: wallH / 2 - 5, w: 40, h: 10 } })),
       ],
     },
@@ -119,19 +136,23 @@ function baseParts(h) {
     body.push(`<path data-cut="base" d="${roundRect(it.at.x, it.at.y, it.w, it.h, 0)}" ${CUT}/>`);
     for (const hole of it.holes) {
       if (hole.c) body.push(circle({ x: hole.c.x + it.at.x, y: hole.c.y + it.at.y, r: hole.c.r }, CUT, 'data-cut="cable"'));
-      if (hole.r) body.push(`<path data-cut="opening" d="${roundRect(hole.r.x + it.at.x, hole.r.y + it.at.y, hole.r.w, hole.r.h, 3)}" ${CUT}/>`);
+      if (hole.r) body.push(`<path data-cut="${hole.cut ?? 'opening'}" d="${roundRect(hole.r.x + it.at.x, hole.r.y + it.at.y, hole.r.w, hole.r.h, 3)}" ${CUT}/>`);
     }
     body.push(label(it.at.x + 4, it.at.y + 8, it.name, 5));
   }
-  return { body: [...body, ...draftLabel(h, sw / 2, sh - 1)], w: sw, h: sh + (h.draft ? 8 : 0), parts: placed.map((p) => ({ name: p.name, w: p.w, h: p.h })) };
+  return { body: [...body, ...draftLabel(h, SPACING, sh + 7)], w: sw, h: sh + (h.draft ? DRAFT_BAND : 0), parts: placed.map((p) => ({ name: p.name, w: p.w, h: p.h })) };
 }
 
 /**
+ * @param {{sheetW?: number, labels?: boolean}} [opts] sheetW: widest sheet row (the service's
+ *   maximum part width; default 600). labels: false leaves out the blue name labels (the DRAFT
+ *   warning stays) for services that only accept cut paths.
  * @returns {{name:string, w:number, h:number, svg:string, parts:{name:string,w:number,h:number}[]}[]}
  */
-export function sheets(h) {
+export function sheets(h, { sheetW = 600, labels = true } = {}) {
   const suffix = h.draft ? '-DRAFT' : '';
-  return Object.entries({ front, pocket, hatches, base: baseParts, sticker }).map(([name, make]) => {
+  withLabels = labels;
+  return Object.entries({ front, pocket, hatches: (x) => hatches(x, sheetW), base: baseParts, sticker }).map(([name, make]) => {
     const s = make(h);
     return { name: name + suffix, w: s.w, h: s.h, parts: s.parts, svg: svgDoc(s.w, s.h, s.body.join('\n')) };
   });
