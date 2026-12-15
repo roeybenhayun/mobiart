@@ -33,7 +33,7 @@ Upload from `holder-out/`:
 |---|---|---|
 | `front.svg` | Birch plywood 6 mm | Red lines = cut. Blue lines = assembly labels, engrave lightly (`--no-labels` leaves them out) |
 | `pocket.svg` | Birch plywood 12 mm, or 2 × 6 mm glued | |
-| `hatches.svg` | Birch plywood 6 mm | |
+| `hatches.svg` | Birch plywood 6 mm | five back frames: each holds its device by a 6 mm lip, the back stays open for cooling |
 | `base.svg` | Birch plywood 6 mm | |
 | `sticker.svg` | *(not for the laser)* | Contour file for a sticker or print shop (see §6) |
 
@@ -43,7 +43,7 @@ Upload from `holder-out/`:
 - 1 × **desktop USB charger** with at least 5 ports, about 60 W total, a **detachable** mains cord (the cord threads through the 30 mm hole in the back wall) and at most about **40 mm tall** (the base is 44 mm high inside). It sits behind the riser with its ports pointing sideways. Prefer a known brand with CE marking and over-temperature protection: it runs day and night in a closed box
 - 1 × **Bluetooth speaker** that stays on while powered (no auto-off, or auto-off can be disabled)
 - ≥ 10 × picture-frame **turn-buttons** with small screws (2 per hatch)
-- thin **EVA foam** sheet (2–3 mm) for the pads behind each device
+- self-adhesive **foam tape** (about 10 mm wide, 3 mm thick) for the lip of each frame
 - 4 × **6 mm wooden dowels**, 18 mm long (cut from a 6 mm dowel rod), to line up the panel layers
 - wood glue, sandpaper, oil or paint
 - small adhesive cable clips
@@ -62,7 +62,7 @@ Every part has an engraved label on the face that ends up hidden: **A** is the f
    1. Open its hatch (the engraved side faces out).
    2. Drop it in screen-first.
    3. Plug in its cable through the hatch's port slot.
-   4. Put a foam pad on the hatch and close it.
+   4. Stick foam tape along the frame's lip (the side facing the device), put the frame on and lock it.
 8. Stand the panel in the base slot and fix it with two screws from behind.
 9. Pair the S9+ (the brain) with the Bluetooth speaker.
 
@@ -75,4 +75,4 @@ Every part has an engraved label on the face that ends up hidden: **A** is the f
 ## 7. Battery care
 
 - Turn on the charge limit where a device offers one: Samsung "Protect battery" (85%).
-- Every few months, open each hatch and check the device's back for swelling.
+- Every few months, look at each device's back through its frame: a bulging back or a lifted screen means a swelling battery; take that device out.

@@ -76,11 +76,20 @@ test('base slot follows real sheet thickness', () => {
   near(layoutHolder(params).base.slot.w, 5.8 + 12.2 + 0.4);
 });
 
-test('hatch has a port slot and a power hole per device', () => {
+test('hatch is a frame: one opening over the back, a port slot and a power notch', () => {
   for (const [part, p] of Object.entries(layoutHolder(HOLDER).parts)) {
     assert.ok(p.hatch.portSlots.length >= 1, part);
     assert.ok(p.hatch.powerCut, part);
-    assert.ok(p.hatch.vents.length > 0, part);
+    assert.equal(p.hatch.vents, undefined, part);
+    const o = p.hatch.opening, d = p.device;
+    near(o.x - d.x, 6); near(o.y - d.y, 6); near(d.x + d.w - o.x - o.w, 6); near(d.y + d.h - o.y - o.h, 6);
+  }
+});
+
+test('the frame stays one piece: slots and notches never reach the opening', () => {
+  const gap = (a, b) => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h));
+  for (const [part, p] of Object.entries(layoutHolder(HOLDER).parts)) {
+    for (const c of [...p.hatch.portSlots, p.hatch.powerCut]) assert.ok(gap(c, p.hatch.opening) >= 3, part);
   }
 });
 
@@ -92,10 +101,10 @@ test('C-1: each port slot opens the hatch edge over the plug', () => {
     const dev = p.device, hatch = p.hatch.rect;
     for (const [i, q] of HOLDER.parts[part].ports.entries()) {
       const s = p.hatch.portSlots[i];
-      if (q.edge === 'right') { assert.ok(s.x <= dev.x + dev.w - 4 + 0.01, part); assert.ok(s.x + s.w > hatch.x + hatch.w, `${part} slot must open the hatch edge`); }
-      if (q.edge === 'left') { assert.ok(s.x + s.w >= dev.x + 4 - 0.01, part); assert.ok(s.x < hatch.x, part); }
-      if (q.edge === 'top') { assert.ok(s.y + s.h >= dev.y + 4 - 0.01, part); assert.ok(s.y < hatch.y, part); }
-      if (q.edge === 'bottom') { assert.ok(s.y <= dev.y + dev.h - 4 + 0.01, part); assert.ok(s.y + s.h > hatch.y + hatch.h, part); }
+      if (q.edge === 'right') { assert.ok(s.x <= dev.x + dev.w + 0.01, part); assert.ok(s.x + s.w > hatch.x + hatch.w, `${part} slot must open the hatch edge`); }
+      if (q.edge === 'left') { assert.ok(s.x + s.w >= dev.x - 0.01, part); assert.ok(s.x < hatch.x, part); }
+      if (q.edge === 'top') { assert.ok(s.y + s.h >= dev.y - 0.01, part); assert.ok(s.y < hatch.y, part); }
+      if (q.edge === 'bottom') { assert.ok(s.y <= dev.y + dev.h + 0.01, part); assert.ok(s.y + s.h > hatch.y + hatch.h, part); }
       const along = EDGE_OF[q.edge] === 'x' ? [s.y, s.y + s.h, dev.y] : [s.x, s.x + s.w, dev.x];
       assert.ok(along[0] <= along[2] + q.at - 7 && along[1] >= along[2] + q.at + 7, `${part} slot covers the plug notch`);
     }

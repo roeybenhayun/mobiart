@@ -157,7 +157,10 @@ function build() {
     const outline = hatchOutline(h.rect, [...h.portSlots, ...(h.powerCut ? [h.powerCut] : [])]);
     const shape = new THREE.Shape();
     outline.forEach(([x, y], i) => (i ? shape.lineTo(x, Y(y)) : shape.moveTo(x, Y(y))));
-    for (const v of h.vents) shape.holes.push(hole(v));
+    const o = h.opening, gap = new THREE.Path();
+    [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.h], [o.x, o.y + o.h]].reverse()
+      .forEach(([x, y], i) => (i ? gap.lineTo(x, Y(y)) : gap.moveTo(x, Y(y))));
+    shape.holes.push(gap);
     const mesh = extrude(shape, S.hatch, [ply, plyEdge]);
     // hinge group at the hatch's outer (left) edge so it can swing open
     const hinge = new THREE.Group();

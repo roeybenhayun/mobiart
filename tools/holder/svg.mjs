@@ -171,8 +171,9 @@ function hatches(h, profile, sheetW) {
     const t = (c) => ({ ...c, x: c.x + ox, y: c.y + oy });
     const cuts = [...it.hatch.portSlots, ...(it.hatch.powerCut ? [it.hatch.powerCut] : [])];
     s.path(`data-cut="hatch" data-part="${it.part}"`, s.poly(hatchOutline(r, cuts), ox, oy));
-    for (const v of it.hatch.vents) s.circle('data-cut="vent"', t(v));
-    const blocked = [...it.hatch.vents.map((v) => circleBox(t(v))), ...cuts.map((c) => t(c))];
+    const op = t(it.hatch.opening);
+    s.path(`data-cut="opening" data-part="${it.part}"`, s.roundRect(op.x, op.y, op.w, op.h, 3));
+    const blocked = [op, ...cuts.map((c) => t(c))];
     s.label(`${it.part} - ${h.parts[it.part].name}  ^`, rect(it.at.x + 3, it.at.y + 3, it.w - 6, it.h - 6), blocked, [4, 3.5, 3]);
   }
   return { body: [...s.out, ...draftLabel(h, SPACING, hh + 7)], w, h: hh + (h.draft ? DRAFT_BAND : 0), parts: placed.map((p) => ({ name: `hatch ${p.part}`, w: p.w, h: p.h })), missing: s.missing };

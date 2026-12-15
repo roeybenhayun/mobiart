@@ -10,9 +10,9 @@ const MIN_WEB = 3; // thinnest wood allowed anywhere (between pockets, around ho
 const LENS_MARGIN = 2; // a lens closer than this to its window edge is partly behind wood
 const HATCH_MARGIN = 6; // hatch overlaps the pocket by this much where nothing is in the way
 const HATCH_MIN_RIM = 2; // ...and never less than this
-const VENT = { r: 5, pitch: 22, inset: 12 };
-const PORT_CUT = { along: 18, inside: 4 }; // U-slot over the plug: 18 wide, from 4 mm inside the device edge to the hatch edge
-const POWER_CUT = { along: 14, inside: 4 }; // U-notch at the power button
+const LIP = 6; // the hatch is a frame: it holds the device by this much of its back, the rest stays open
+const PORT_CUT = { along: 18, inside: 0 }; // U-slot over the plug: 18 wide, from the device edge to the hatch edge
+const POWER_CUT = { along: 14, inside: 0 }; // U-notch at the power button
 const TURN = 12; // footprint of a picture-frame turn-button screwed beside a hatch
 const CABLE_HOLE = { r: 15, min: 7 }; // mains cable hole in the base's back wall
 const FLOOR_VENT = { w: 40, h: 10 }; // slots in the base floor, behind the riser, under the charger
@@ -248,20 +248,9 @@ export function layoutHolder(params) {
     const powerCut = pb ? edgeCut(q.device, hatch, pb.edge, pb.at, POWER_CUT) : null;
     const cuts = [...portSlots, ...(powerCut ? [powerCut] : [])];
 
-    const vents = [];
-    const area = grow(q.device, -VENT.inset);
-    const cols = Math.max(1, Math.floor(area.w / VENT.pitch) + 1);
-    const rows = Math.max(1, Math.floor(area.h / VENT.pitch) + 1);
-    const ox = area.x + (area.w - (cols - 1) * VENT.pitch) / 2;
-    const oy = area.y + (area.h - (rows - 1) * VENT.pitch) / 2;
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        const v = { x: ox + i * VENT.pitch, y: oy + j * VENT.pitch, r: VENT.r };
-        if (cuts.some((c) => rectGap(c, circleBox(v)) < MIN_WEB)) continue;
-        vents.push(v);
-      }
-    }
-    q.hatch = { rect: hatch, vents, portSlots, powerCut };
+    const opening = grow(q.device, -LIP);
+    if (cuts.some((c) => rectGap(c, opening) < MIN_WEB)) err(part, `a slot in the ${part} hatch cuts through its lip`);
+    q.hatch = { rect: hatch, opening, portSlots, powerCut };
   }
 
   // hatches must not collide, and each needs wood for two turn-buttons beside it
