@@ -25,21 +25,21 @@ export const HOLDER = {
       orientation: 'landscape',
       outline: { w: 249.3, h: 164.3, t: 7.1 },
       screen: { x: 11.7, y: 11.35, w: 226.6, h: 141.6 },
-      camera: { x: 124.65, y: 5 },
-      buttons: [{ edge: 'top', from: 20, to: 70 }],
+      camera: { x: 5.5, y: 82.15 }, // on the short (left) bezel, centred
+      buttons: [{ edge: 'top', from: 20, to: 66 }], // power 21.5–31.8, volume 42.1–64.4
       ports: [{ edge: 'right', at: 82.15, plug: 9 }],
-      powerButton: { edge: 'top', at: 25 },
+      powerButton: { edge: 'top', at: 26.7 },
     },
     bottom: {
       device: 'Galaxy S9+',
       measured: false,
       orientation: 'landscape',
       outline: { w: 158.1, h: 73.8, t: 8.5 },
-      screen: { x: 8.9, y: 2.35, w: 142.1, h: 69.1 },
-      camera: { x: 4.5, y: 23.7 }, // right of the earpiece in portrait: upper half of the left bezel
-      buttons: [{ edge: 'top', from: 40, to: 66 }, { edge: 'bottom', from: 27, to: 84 }], // power; volume + Bixby
+      screen: { x: 8.7, y: 2.35, w: 142.1, h: 69.1 },
+      camera: { x: 4.9, y: 23.4 }, // right of the earpiece in portrait: upper half of the left bezel
+      buttons: [{ edge: 'top', from: 41, to: 55 }, { edge: 'bottom', from: 23, to: 66 }], // power; volume 23.8–45.8 + Bixby 52.9–65.8
       ports: [{ edge: 'right', at: 36.9, plug: 9 }],
-      powerButton: { edge: 'top', at: 53 },
+      powerButton: { edge: 'top', at: 48 },
     },
     top: {
       device: 'Galaxy A53',
@@ -47,10 +47,10 @@ export const HOLDER = {
       orientation: 'landscape',
       outline: { w: 159.6, h: 74.8, t: 8.1 },
       screen: { x: 4.2, y: 3.55, w: 150.5, h: 67.7 },
-      camera: { x: 7.7, y: 37.4 },
-      buttons: [{ edge: 'top', from: 40, to: 95 }], // volume + power
+      camera: { x: 7.9, y: 37.4 },
+      buttons: [{ edge: 'top', from: 39, to: 80 }], // volume 39.4–61.4, power 68.2–79.3
       ports: [{ edge: 'right', at: 37.4, plug: 9 }],
-      powerButton: { edge: 'top', at: 84 },
+      powerButton: { edge: 'top', at: 73.7 },
     },
     left: {
       device: 'Pixel 6',
@@ -58,10 +58,10 @@ export const HOLDER = {
       orientation: 'reversePortrait', // upside down so its buttons face outward
       outline: { w: 74.8, h: 158.6, t: 8.9 },
       screen: { x: 4.05, y: 5.15, w: 66.7, h: 148.3 },
-      camera: { x: 37.4, y: 150 },
-      buttons: [{ edge: 'left', from: 75, to: 127 }], // volume + power, counted from the (upside-down) bottom
+      camera: { x: 37.4, y: 150.4 },
+      buttons: [{ edge: 'left', from: 79, to: 120 }], // upside down: volume 79.6–100.4, power 108.1–118.9
       ports: [{ edge: 'top', at: 37.4, plug: 9 }],
-      powerButton: { edge: 'left', at: 117 },
+      powerButton: { edge: 'left', at: 113.5 },
     },
     right: {
       device: 'Redmi Note 9',

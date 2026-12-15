@@ -140,11 +140,12 @@ class BrainTest {
     @Test fun `gaze is smoothed toward the target and released after losing the person`() {
         val b = brain()
         b.tick()
-        b.see(0.25) // target x = -0.5
-        assertEquals(-0.5, assertNotNull(b.tick().gaze()).x, 1e-9)
+        val c = GazeFusion.mount(Position.CENTER).first // the eye camera's offset from the face centre
+        b.see(0.5) // target x = c
+        assertEquals(c, assertNotNull(b.tick().gaze()).x, 1e-9)
         ms += 50
-        b.see(0.75) // target x = +0.5, smoothing moves 35% of the way
-        assertEquals(-0.15, assertNotNull(b.tick().gaze()).x, 1e-9)
+        b.see(0.75) // target x = c + 0.5, smoothing moves 35% of the way
+        assertEquals(c + 0.175, assertNotNull(b.tick().gaze()).x, 1e-9)
 
         ms += 5_000
         val lost = assertNotNull(b.tick().gaze())

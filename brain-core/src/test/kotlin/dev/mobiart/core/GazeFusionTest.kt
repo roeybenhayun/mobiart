@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 
 class GazeFusionTest {
     private val cams = Position.entries.associateWith { CameraCalib() }
+    private val c = GazeFusion.mount(Position.CENTER).first // the eye camera sits left of the face centre
 
     /** A person box centered at (u, v) in a camera image, with height h. */
     private fun person(u: Double, v: Double = 0.5, h: Double = 0.3) = Box(u - 0.1, v - h / 2, 0.2, h)
@@ -16,7 +17,7 @@ class GazeFusionTest {
         val f = GazeFusion()
         f.update(Position.CENTER, listOf(person(0.75)), 0)
         val t = assertNotNull(f.compute(0, cams))
-        assertEquals(0.5, t.x, 1e-9)
+        assertEquals(c + 0.5, t.x, 1e-9)
         assertEquals(0.0, t.y, 1e-9)
     }
 
@@ -28,10 +29,11 @@ class GazeFusionTest {
 
     @Test fun `same person seen by two cameras is merged`() {
         val f = GazeFusion()
-        f.update(Position.CENTER, listOf(person(0.855)), 0) // x = 0.71
-        f.update(Position.RIGHT, listOf(person(0.5)), 0) // x = 0.71
+        val x = 0.3
+        f.update(Position.CENTER, listOf(person(0.5 + (x - c) / 2)), 0)
+        f.update(Position.RIGHT, listOf(person(0.5 + (x - 0.71) / 2)), 0)
         f.update(Position.LEFT, listOf(person(0.1, h = 0.1)), 0) // x = -1.64 -> separate, smaller
-        assertEquals(0.71, assertNotNull(f.compute(0, cams)).x, 1e-9)
+        assertEquals(x, assertNotNull(f.compute(0, cams)).x, 1e-9)
     }
 
     @Test fun `sticks with the current person unless someone much closer appears`() {
@@ -66,6 +68,6 @@ class GazeFusionTest {
         val f = GazeFusion()
         f.update(Position.CENTER, listOf(person(0.75)), 0)
         val c = cams + (Position.CENTER to CameraCalib(offsetX = 0.1, gainX = 0.5))
-        assertEquals(0.35, assertNotNull(f.compute(0, c)).x, 1e-9)
+        assertEquals(this.c + 0.35, assertNotNull(f.compute(0, c)).x, 1e-9)
     }
 }

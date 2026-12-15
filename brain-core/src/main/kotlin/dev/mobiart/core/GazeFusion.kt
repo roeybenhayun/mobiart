@@ -94,7 +94,7 @@ class GazeFusion(
          * tools/holder/test/layout.test.mjs fails if these drift from the JS values.
          */
         fun mount(pos: Position): Pair<Double, Double> = when (pos) {
-            Position.CENTER -> 0.0 to 0.0
+            Position.CENTER -> -0.56 to 0.0
             Position.LEFT -> -0.84 to 0.0
             Position.RIGHT -> 0.71 to 0.0
             Position.TOP -> -0.34 to 0.0
