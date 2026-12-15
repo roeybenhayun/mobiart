@@ -1,0 +1,56 @@
+MobiArt holder - order notes and questions for CRE8
+===================================================
+
+WHAT I'M ORDERING
+-----------------
+Material: populieren multiplex (poplar plywood), 6 mm, for every file.
+
+  File          Qty  Contents
+  front.svg     1    front plate, 501.3 x 432.9 mm
+  pocket.svg    2    pocket layer, 501.3 x 432.9 mm (two copies glued into one 12 mm layer)
+  hatches.svg   1    5 back frames, the largest 262.9 x 177.9 mm
+  base.svg      1    10 pieces of a finger-jointed box, the largest 514.3 x 180 mm
+
+Colours: blue = cut, red = engrave (light engraving: assembly labels only, about 4 m in total).
+Every file keeps 5 mm clear at the edges. There is no text in the files (the labels are line paths).
+The full list of parts and sizes is in parts.md.
+
+
+QUESTIONS
+---------
+1. Actual thickness
+   What does your "6 mm" poplar multiplex actually measure (for example 5.7, 6.0 or 6.2 mm)?
+   The finger joints and the panel slot in the base are sized from this number, so I'll
+   update the files if it isn't 6.0 mm.
+
+2. Kerf
+   What kerf does your laser have on 6 mm poplar? I've allowed about 0.2 mm.
+   Do you compensate for kerf, or do you cut exactly on the line?
+
+3. Sheet size and part size
+   What is your largest sheet and largest part? The biggest parts are 514.3 x 180 mm
+   (base floor) and 501.3 x 432.9 mm (front and pocket plates).
+
+4. 12 mm option
+   Can you cut 12 mm poplar multiplex in one sheet? If so, would it cost less than
+   2 x 6 mm for the pocket layer? (I'd then order pocket.svg once in 12 mm.)
+
+5. Flatness
+   Can you pick flat sheets for front.svg and pocket.svg? They are glued as a stack,
+   so a warped sheet leaves gaps.
+
+6. Engraving side and burn marks
+   Labels are meant for the hidden face. Is the engraving done on the side facing the laser,
+   and does that side get smoke marks? Do you use masking or protective film?
+
+7. Small details
+   The smallest cuts are 6 mm dowel holes and slots about 14-18 mm wide. Is that fine on 6 mm?
+
+8. Other wood
+   Do you also stock birch plywood (berken multiplex) 6 mm, and what would it cost instead of poplar?
+
+9. Price and time
+   Total price including VAT, turnaround time, and whether I can collect at Kabelweg 32.
+
+10. File check
+   Please let me know if the files need any change before cutting (colours, line width, layers).
