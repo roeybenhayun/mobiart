@@ -23,7 +23,7 @@ All of these take SVG files at 1:1 in millimetres:
 
 ## 3. What to order
 
-**For CRE8**, run `node tools/holder/generate.mjs --service cre8` and upload from `holder-out/cre8/`. CRE8 reads blue as cut and red as engrave, and wants no text and 5 mm clear at the edges; these files follow that. Choose *populieren multiplex 6 mm* for every file, and order `pocket.svg` twice (glued into the 12 mm layer).
+**For CRE8**, run `node tools/holder/generate.mjs --service cre8` and upload from `holder-out/cre8/` (the ordered set is also committed in `holder/cut-files/cre8/`). CRE8 reads blue as cut and red as engrave, and wants no text and 5 mm clear at the edges; these files follow that. Choose *populieren multiplex 6 mm* for every file, and order `pocket.svg` twice (glued into the 12 mm layer).
 
 For other services:
 
