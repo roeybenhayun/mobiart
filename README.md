@@ -62,11 +62,11 @@ charger:
 - **base box** (6 mm), finger-jointed, with a slot for the panel and room for the charger.
 
 Every shape is computed from one file of device measurements, `web/js/holder/params.js`, and shared by
-the cut files and the 3D viewer. Engraved labels on the hidden faces show how the parts go together.
+the cut files and the 3D viewer. Optional engraved labels (`--no-labels` leaves them out) show how the parts go together.
 
 ```bash
 node tools/holder/generate.mjs                  # generic files: red = cut, blue = engrave
-node tools/holder/generate.mjs --service cre8   # CRE8 Amsterdam: blue = cut, red = engrave, 5 mm edge
+node tools/holder/generate.mjs --service cre8 --no-labels  # CRE8 Amsterdam: blue = cut only, 5 mm edge
 node --test tools/holder/test/*.test.mjs        # geometry, joints and file tests
 ```
 

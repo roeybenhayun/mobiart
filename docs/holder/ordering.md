@@ -23,7 +23,7 @@ All of these take SVG files at 1:1 in millimetres:
 
 ## 3. What to order
 
-**For CRE8**, run `node tools/holder/generate.mjs --service cre8` and upload from `holder-out/cre8/` (the ordered set is also committed in `holder/cut-files/cre8/`). CRE8 reads blue as cut and red as engrave, and wants no text and 5 mm clear at the edges; these files follow that. Choose *populieren multiplex 6 mm* for every file, and order `pocket.svg` twice (glued into the 12 mm layer).
+**For CRE8**, run `node tools/holder/generate.mjs --service cre8 --no-labels` (cut only, no engraving) and upload from `holder-out/cre8/` (the ordered set is also committed in `holder/cut-files/cre8/`). CRE8 reads blue as cut and red as engrave (these files have no red), and wants no text and 5 mm clear at the edges; these files follow that. Choose *populieren multiplex 6 mm* for every file, and order `pocket.svg` twice (glued into the 12 mm layer).
 
 For other services:
 
@@ -50,16 +50,21 @@ Upload from `holder-out/`:
 
 ## 5. Assembly
 
-Every part has an engraved label on the face that ends up hidden: **A** is the front plate (label on its back), **B** the two pocket layers, the hatches carry their position and device, and each base piece says which way is up, inside or front.
+The CRE8 files are cut only, with no labels. The shapes tell the parts apart:
+
+- **Front plate** (**A**): the sheet with the screen-sized windows and the camera holes. **Pocket plates** (**B**, two identical copies): the sheets with the larger device-shaped holes and the cable notches.
+- **Which way round:** seen from the front, the one dowel hole that sits off its corner is at the **top left**, and the wider plain border is at the bottom (it goes into the base). Every layer has the same dowel pattern, so a flipped or upside-down layer won't line up.
+- **Back frames:** each fits only its own pocket; its cable slot lines up with that pocket's cable notch.
+- **Base:** the **back wall** has the round cable hole; the front wall is plain. The **floor** has its vent slots towards the back. The **lid front** is the narrow lid piece (70 mm deep); the **lid back** has the cable opening. The fingers only mate one way. The riser (30 mm high) and the two cleats (14 mm) are the plain strips.
 
 1. Sand the edges. Oil or paint the front plate and base now if you want a finish.
-2. **Panel.** Glue the two **B** plates together, labels facing the same way, then glue **A** on, its label against B. Push the 4 dowels through the corner holes before clamping, so the windows and pockets line up exactly. One dowel hole sits off its corner, so a flipped layer simply won't fit. Clamp or weigh it down overnight, then sand the dowel ends flush.
+2. **Panel.** Glue the two **B** plates together, then glue **A** on, all with the off-corner dowel hole at the top left as seen from the front. Push the 4 dowels through the corner holes before clamping, so the windows and pockets line up exactly. One dowel hole sits off its corner, so a flipped layer simply won't fit. Clamp or weigh it down overnight, then sand the dowel ends flush.
 3. Screw **two turn-buttons per pocket** onto the back of the pocket layer, so each hatch can be locked and released by hand.
-4. **Base box.** The pieces have interlocking fingers and slot together square: the floor, then the front and back walls, then the two sides, then the two lid pieces with the panel slot between them. Labels face inside (on the lid: underneath). Glue the joints; a few small screws are optional. Glue the riser on the floor under the slot and the two cleats under the lid on each side of it.
+4. **Base box.** The pieces have interlocking fingers and slot together square: the floor, then the front and back walls, then the two sides, then the two lid pieces with the panel slot between them. Glue the joints; a few small screws are optional. Glue the riser on the floor under the slot and the two cleats under the lid on each side of it.
 5. Put the **charger** in the base. Feed its mains cable out through the round hole at the back.
 6. Plug the angled USB-C cables into the charger. Lead them up through the lid opening behind the panel, and clip them to the back of the panel.
 7. For each device:
-   1. Open its hatch (the engraved side faces out).
+   1. Open its hatch.
    2. Drop it in screen-first.
    3. Plug in its cable through the hatch's port slot.
    4. Stick foam tape along the frame's lip (the side facing the device), put the frame on and lock it.
